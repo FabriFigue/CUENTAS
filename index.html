@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cuentas Hogar | Control Financiero</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              cyan: '#06b6d4',
+              blue: '#3b82f6',
+              indigo: '#6366f1',
+              emerald: '#10b981',
+              dark: '#090d16',
+              card: 'rgba(17, 24, 39, 0.72)'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Fondo dinámico con rotación suave de tonos */
+    @keyframes bgPulseShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    body {
+      background: linear-gradient(-45deg, #060913, #0b172a, #091e2c, #0f172a);
+      background-size: 400% 400%;
+      animation: bgPulseShift 18s ease infinite;
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+
+    /* Glassmorphism */
+    .glass {
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.36);
+    }
+
+    .glass-hover:hover {
+      border-color: rgba(6, 182, 212, 0.35);
+      box-shadow: 0 0 25px rgba(6, 182, 212, 0.12);
+    }
+
+    /* Botón con animación Snake Border */
+    .snake-btn {
+      position: relative;
+      overflow: hidden;
+      border-radius: 0.75rem;
+      padding: 2px;
+      background: rgba(255, 255, 255, 0.08);
+      transition: transform 0.2s ease;
+    }
+
+    .snake-btn:active {
+      transform: scale(0.98);
+    }
+
+    .snake-btn::before {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: conic-gradient(
+        transparent,
+        transparent,
+        transparent,
+        #06b6d4,
+        #3b82f6,
+        #10b981
+      );
+      animation: rotateSnake 3.5s linear infinite;
+    }
+
+    .snake-btn-inner {
+      position: relative;
+      background: #0b1221;
+      border-radius: 0.65rem;
+      z-index: 1;
+      transition: background 0.3s ease;
+    }
+
+    .snake-btn:hover .snake-btn-inner {
+      background: #101b33;
+    }
+
+    @keyframes rotateSnake {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #06b6d4; }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- ==================== PANTALLA DE LOGIN ==================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="glass w-full max-w-md rounded-2xl p-8 relative overflow-hidden">
+      <!-- Glow decorativo -->
+      <div class="absolute -top-24 -right-24 w-48 h-48 bg-cyan-500/20 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="flex flex-col items-center text-center mb-8">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/25 mb-4">
+          <i data-lucide="wallet" class="w-7 h-7 text-white"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-cyan-400 bg-clip-text text-transparent">
+          Cuentas Hogar OS
+        </h1>
+        <p class="text-slate-400 text-sm mt-1">Gestión financiera compartida • Acceso privado</p>
+      </div>
+
+      <form id="login-form" class="space-y-5">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Usuario</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input type="text" id="login-user" required placeholder="fabri o pareja"
+              class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Contraseña</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input type="password" id="login-pass" required placeholder="••••••••"
+              class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition" />
+          </div>
+        </div>
+
+        <div id="login-error" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg p-2.5 text-center">
+          Usuario o contraseña incorrectos. Probá con <b>fabri</b> / <b>1234</b> o <b>pareja</b> / <b>1234</b>.
+        </div>
+
+        <button type="submit" class="snake-btn w-full cursor-pointer">
+          <div class="snake-btn-inner py-3 px-4 flex items-center justify-center gap-2 font-semibold text-sm text-cyan-300">
+            <span>Ingresar al Panel</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </div>
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-slate-800/80 text-center">
+        <p class="text-[11px] text-slate-500">
+          Credenciales iniciales: <span class="text-slate-300 font-mono">fabri / 1234</span> • <span class="text-slate-300 font-mono">pareja / 1234</span>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APLICACIÓN PRINCIPAL ==================== -->
+  <div id="app-screen" class="hidden min-h-screen flex flex-col">
+    
+    <!-- Top Navbar -->
+    <header class="glass sticky top-0 z-30 border-b border-slate-800/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-md shadow-cyan-500/20">
+            <i data-lucide="layers" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-base tracking-tight text-white">Cuentas Hogar</span>
+              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">v1.0 Pro</span>
+            </div>
+            <p class="text-[11px] text-slate-400 hidden sm:block">Panel financiero sincronizado</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Selector de Mes -->
+          <input type="month" id="filter-month"
+            class="bg-slate-900/90 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500" />
+
+          <!-- Usuario Activo -->
+          <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/60 border border-slate-700/60">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="active-user-badge" class="text-xs font-semibold text-slate-200 capitalize">Fabri</span>
+          </div>
+
+          <!-- Botón Exportar -->
+          <button onclick="exportData()" title="Exportar respaldo JSON"
+            class="p-2 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Botón Salir -->
+          <button onclick="logout()" title="Cerrar sesión"
+            class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+      <!-- KPIs Cards -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Total Mes -->
+        <div class="glass glass-hover rounded-2xl p-5 transition">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total del Período</span>
+            <div class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
+              <i data-lucide="trending-up" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div id="kpi-total" class="text-2xl font-extrabold font-mono text-white">$ 0</div>
+          <p id="kpi-count" class="text-xs text-slate-400 mt-1">0 movimientos registrados</p>
+        </div>
+
+        <!-- Pagado -->
+        <div class="glass glass-hover rounded-2xl p-5 transition">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ya Pagado</span>
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div id="kpi-paid" class="text-2xl font-extrabold font-mono text-emerald-400">$ 0</div>
+          <p class="text-xs text-slate-400 mt-1">Cuentas saldadas</p>
+        </div>
+
+        <!-- Pendiente -->
+        <div class="glass glass-hover rounded-2xl p-5 transition">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Por Pagar</span>
+            <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
+              <i data-lucide="clock" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div id="kpi-pending" class="text-2xl font-extrabold font-mono text-amber-400">$ 0</div>
+          <p class="text-xs text-slate-400 mt-1">Vencimientos pendientes</p>
+        </div>
+
+        <!-- Aporte Individual -->
+        <div class="glass glass-hover rounded-2xl p-5 transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Distribución Aportes</span>
+            <div class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+              <i data-lucide="users" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="space-y-1 text-xs font-mono">
+            <div class="flex justify-between">
+              <span class="text-cyan-300">Fabri:</span>
+              <span id="kpi-fabri" class="font-bold text-white">$ 0</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-pink-300">Pareja:</span>
+              <span id="kpi-pareja" class="font-bold text-white">$ 0</span>
+            </div>
+          </div>
+          <!-- Barra visual -->
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2.5 flex">
+            <div id="bar-fabri" class="bg-cyan-400 h-full transition-all duration-500" style="width: 50%"></div>
+            <div id="bar-pareja" class="bg-pink-400 h-full transition-all duration-500" style="width: 50%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Grid Principal: Formulario + Lista -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Formulario Nueva Cuenta (4 cols) -->
+        <section class="lg:col-span-4">
+          <div class="glass rounded-2xl p-5 sticky top-22">
+            <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-800">
+              <i data-lucide="plus-circle" class="w-5 h-5 text-cyan-400"></i>
+              <h2 class="font-bold text-base text-white">Registrar Cuenta / Pago</h2>
+            </div>
+
+            <form id="expense-form" class="space-y-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Concepto / Servicio</label>
+                <input type="text" id="exp-title" required placeholder="Ej: EPE Luz, Internet, Cuota Cole..."
+                  class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Monto ($ ARS)</label>
+                  <input type="number" id="exp-amount" required min="1" step="any" placeholder="45000"
+                    class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Fecha</label>
+                  <input type="date" id="exp-date" required
+                    class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Categoría</label>
+                  <select id="exp-category"
+                    class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                    <option value="Servicios">⚡ Servicios (Luz/Gas/Net)</option>
+                    <option value="Hogar">🏠 Hogar / Mantenimiento</option>
+                    <option value="Supermercado">🛒 Supermercado</option>
+                    <option value="Colegio">🎒 Chicos / Colegio</option>
+                    <option value="Auto">🚗 Auto / Combustible</option>
+                    <option value="Tarjetas">💳 Tarjetas / Cuotas</option>
+                    <option value="Otros">📦 Otros</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Pagado por</label>
+                  <select id="exp-payer"
+                    class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                    <option value="Fabri">Fabri</option>
+                    <option value="Pareja">Pareja</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Estado</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="exp-status" value="Pagado" checked class="peer sr-only" />
+                    <div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-900/60 text-xs font-semibold text-slate-400 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 peer-checked:text-emerald-300 transition">
+                      ✅ Pagado
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="exp-status" value="Pendiente" class="peer sr-only" />
+                    <div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-900/60 text-xs font-semibold text-slate-400 peer-checked:border-amber-500 peer-checked:bg-amber-500/15 peer-checked:text-amber-300 transition">
+                      ⏳ Pendiente
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Nota / N° Comprobante (Opcional)</label>
+                <input type="text" id="exp-note" placeholder="Ej: Transferencia MP #99412"
+                  class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+              </div>
+
+              <button type="submit" class="snake-btn w-full cursor-pointer mt-2">
+                <div class="snake-btn-inner py-2.5 px-4 flex items-center justify-center gap-2 font-semibold text-sm text-cyan-300">
+                  <i data-lucide="save" class="w-4 h-4"></i>
+                  <span>Guardar Movimiento</span>
+                </div>
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- Listado y Filtros (8 cols) -->
+        <section class="lg:col-span-8 space-y-4">
+          <!-- Barra de Búsqueda y Filtros -->
+          <div class="glass rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-center justify-between">
+            <div class="relative w-full sm:w-64">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+              <input type="text" id="search-input" placeholder="Buscar cuenta o nota..."
+                class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div class="flex items-center gap-2 w-full sm:w-auto overflow-x-auto">
+              <select id="filter-payer"
+                class="bg-slate-900/80 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
+                <option value="ALL">Todos</option>
+                <option value="Fabri">Solo Fabri</option>
+                <option value="Pareja">Solo Pareja</option>
+              </select>
+
+              <select id="filter-status"
+                class="bg-slate-900/80 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
+                <option value="ALL">Todos los estados</option>
+                <option value="Pagado">Pagados</option>
+                <option value="Pendiente">Pendientes</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Tabla / Cards de Movimientos -->
+          <div class="glass rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-900/40">
+                    <th class="py-3.5 px-4">Concepto</th>
+                    <th class="py-3.5 px-3">Quién</th>
+                    <th class="py-3.5 px-3">Estado</th>
+                    <th class="py-3.5 px-4 text-right">Monto</th>
+                    <th class="py-3.5 px-4 text-center">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="expenses-list" class="divide-y divide-slate-800/60 text-sm">
+                  <!-- Render dinámico -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Estado vacío -->
+            <div id="empty-state" class="hidden py-12 px-4 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-slate-800/80 text-slate-500 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="inbox" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-medium text-slate-300">No hay cuentas cargadas para este filtro</p>
+              <p class="text-xs text-slate-500 mt-1">Cargá el primer pago desde el panel izquierdo.</p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Inicializar iconos
+    lucide.createIcons();
+
+    // Usuarios permitidos (Editable fácilmente o migrar a Supabase Auth)
+    const USERS = {
+      'fabri': { pass: '1234', displayName: 'Fabri' },
+      'pareja': { pass: '1234', displayName: 'Pareja' }
+    };
+
+    // Estado de la aplicación
+    let expenses = JSON.parse(localStorage.getItem('cuentas_hogar_data')) || [
+      {
+        id: 1,
+        title: 'EPE - Energía Eléctrica',
+        amount: 68500,
+        date: new Date().toISOString().slice(0, 10),
+        category: 'Servicios',
+        payer: 'Fabri',
+        status: 'Pagado',
+        note: 'Débito automático / Comprobante #4021'
+      },
+      {
+        id: 2,
+        title: 'Internet Fibra Óptica',
+        amount: 34200,
+        date: new Date().toISOString().slice(0, 10),
+        category: 'Servicios',
+        payer: 'Pareja',
+        status: 'Pagado',
+        note: 'Transferencia enviada al grupo'
+      },
+      {
+        id: 3,
+        title: 'Insumos Pileta / Cloro',
+        amount: 28000,
+        date: new Date().toISOString().slice(0, 10),
+        category: 'Hogar',
+        payer: 'Fabri',
+        status: 'Pendiente',
+        note: 'Falta abonar saldo'
+      }
+    ];
+
+    // DOM Elements
+    const loginScreen = document.getElementById('login-screen');
+    const appScreen = document.getElementById('app-screen');
+    const loginForm = document.getElementById('login-form');
+    const loginError = document.getElementById('login-error');
+    const expenseForm = document.getElementById('expense-form');
+    const expensesList = document.getElementById('expenses-list');
+    const emptyState = document.getElementById('empty-state');
+
+    // Setear fechas por defecto
+    const today = new Date().toISOString().slice(0, 10);
+    document.getElementById('exp-date').value = today;
+    document.getElementById('filter-month').value = today.slice(0, 7);
+
+    // Verificar sesión activa
+    function checkAuth() {
+      const sessionUser = sessionStorage.getItem('cuentas_user');
+      if (sessionUser && USERS[sessionUser]) {
+        loginScreen.classList.add('hidden');
+        appScreen.classList.remove('hidden');
+        document.getElementById('active-user-badge').textContent = USERS[sessionUser].displayName;
+        document.getElementById('exp-payer').value = USERS[sessionUser].displayName;
+        renderAll();
+      } else {
+        loginScreen.classList.remove('hidden');
+        appScreen.classList.add('hidden');
+      }
+    }
+
+    // Manejar Login
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const userVal = document.getElementById('login-user').value.trim().toLowerCase();
+      const passVal = document.getElementById('login-pass').value.trim();
+
+      if (USERS[userVal] && USERS[userVal].pass === passVal) {
+        sessionStorage.setItem('cuentas_user', userVal);
+        loginError.classList.add('hidden');
+        checkAuth();
+      } else {
+        loginError.classList.remove('hidden');
+      }
+    });
+
+    function logout() {
+      sessionStorage.removeItem('cuentas_user');
+      checkAuth();
+    }
+
+    // Guardar en LocalStorage
+    function saveExpenses() {
+      localStorage.setItem('cuentas_hogar_data', JSON.stringify(expenses));
+      renderAll();
+    }
+
+    // Agregar nuevo gasto
+    expenseForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('exp-title').value.trim();
+      const amount = parseFloat(document.getElementById('exp-amount').value);
+      const date = document.getElementById('exp-date').value;
+      const category = document.getElementById('exp-category').value;
+      const payer = document.getElementById('exp-payer').value;
+      const status = document.querySelector('input[name="exp-status"]:checked').value;
+      const note = document.getElementById('exp-note').value.trim();
+
+      const newItem = {
+        id: Date.now(),
+        title,
+        amount,
+        date,
+        category,
+        payer,
+        status,
+        note
+      };
+
+      expenses.unshift(newItem);
+      saveExpenses();
+
+      // Reset parcial manteniendo fecha y usuario
+      document.getElementById('exp-title').value = '';
+      document.getElementById('exp-amount').value = '';
+      document.getElementById('exp-note').value = '';
+    });
+
+    // Alternar estado Pagado / Pendiente
+    function toggleStatus(id) {
+      expenses = expenses.map(item => {
+        if (item.id === id) {
+          return { ...item, status: item.status === 'Pagado' ? 'Pendiente' : 'Pagado' };
+        }
+        return item;
+      });
+      saveExpenses();
+    }
+
+    // Eliminar movimiento
+    function deleteExpense(id) {
+      if (confirm('¿Eliminar este registro?')) {
+        expenses = expenses.filter(item => item.id !== id);
+        saveExpenses();
+      }
+    }
+
+    // Formatear moneda ARS
+    function formatMoney(num) {
+      return '$ ' + num.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    // Renderizar tabla y KPIs
+    function renderAll() {
+      const selectedMonth = document.getElementById('filter-month').value;
+      const searchQuery = document.getElementById('search-input').value.toLowerCase();
+      const filterPayer = document.getElementById('filter-payer').value;
+      const filterStatus = document.getElementById('filter-status').value;
+
+      // Filtrar por mes primero para KPIs
+      const monthItems = selectedMonth
+        ? expenses.filter(i => i.date.startsWith(selectedMonth))
+        : expenses;
+
+      // Calcular KPIs del período
+      let total = 0, paid = 0, pending = 0, fabriTotal = 0, parejaTotal = 0;
+
+      monthItems.forEach(item => {
+        total += item.amount;
+        if (item.status === 'Pagado') {
+          paid += item.amount;
+          if (item.payer === 'Fabri') fabriTotal += item.amount;
+          if (item.payer === 'Pareja') parejaTotal += item.amount;
+        } else {
+          pending += item.amount;
+        }
+      });
+
+      document.getElementById('kpi-total').textContent = formatMoney(total);
+      document.getElementById('kpi-count').textContent = `${monthItems.length} movimientos en el período`;
+      document.getElementById('kpi-paid').textContent = formatMoney(paid);
+      document.getElementById('kpi-pending').textContent = formatMoney(pending);
+      document.getElementById('kpi-fabri').textContent = formatMoney(fabriTotal);
+      document.getElementById('kpi-pareja').textContent = formatMoney(parejaTotal);
+
+      const sumPaidPayers = fabriTotal + parejaTotal;
+      if (sumPaidPayers > 0) {
+        const fabriPct = Math.round((fabriTotal / sumPaidPayers) * 100);
+        document.getElementById('bar-fabri').style.width = `${fabriPct}%`;
+        document.getElementById('bar-pareja').style.width = `${100 - fabriPct}%`;
+      } else {
+        document.getElementById('bar-fabri').style.width = '50%';
+        document.getElementById('bar-pareja').style.width = '50%';
+      }
+
+      // Aplicar filtros adicionales para la tabla
+      const filtered = monthItems.filter(item => {
+        const matchesSearch = item.title.toLowerCase().includes(searchQuery) ||
+                              (item.note && item.note.toLowerCase().includes(searchQuery)) ||
+                              item.category.toLowerCase().includes(searchQuery);
+        const matchesPayer = filterPayer === 'ALL' || item.payer === filterPayer;
+        const matchesStatus = filterStatus === 'ALL' || item.status === filterStatus;
+        return matchesSearch && matchesPayer && matchesStatus;
+      });
+
+      expensesList.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        filtered.forEach(item => {
+          const isPaid = item.status === 'Pagado';
+          const payerBadge = item.payer === 'Fabri'
+            ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+            : 'bg-pink-500/15 text-pink-300 border-pink-500/30';
+
+          const statusBadge = isPaid
+            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+            : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-800/40 transition group';
+          tr.innerHTML = `
+            <td class="py-3.5 px-4">
+              <div class="font-semibold text-slate-100">${item.title}</div>
+              <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                <span>${item.date.split('-').reverse().join('/')}</span>
+                <span>•</span>
+                <span class="text-slate-300">${item.category}</span>
+                ${item.note ? `<span>•</span><span class="italic text-slate-400">${item.note}</span>` : ''}
+              </div>
+            </td>
+            <td class="py-3.5 px-3">
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full border ${payerBadge}">
+                ${item.payer}
+              </span>
+            </td>
+            <td class="py-3.5 px-3">
+              <button onclick="toggleStatus(${item.id})" title="Clic para cambiar estado"
+                class="text-xs font-semibold px-2.5 py-1 rounded-full border cursor-pointer transition hover:brightness-125 ${statusBadge}">
+                ${isPaid ? '✅ Pagado' : '⏳ Pendiente'}
+              </button>
+            </td>
+            <td class="py-3.5 px-4 text-right font-mono font-bold text-white">
+              ${formatMoney(item.amount)}
+            </td>
+            <td class="py-3.5 px-4 text-center">
+              <button onclick="deleteExpense(${item.id})" title="Eliminar"
+                class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          `;
+          expensesList.appendChild(tr);
+        });
+        lucide.createIcons();
+      }
+    }
+
+    // Exportar JSON
+    function exportData() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(expenses, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `cuentas_hogar_${new Date().toISOString().slice(0,10)}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+    }
+
+    // Listeners de filtros
+    ['filter-month', 'search-input', 'filter-payer', 'filter-status'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderAll);
+    });
+
+    // Arrancar
+    checkAuth();
+  </script>
+</body>
+</html>
