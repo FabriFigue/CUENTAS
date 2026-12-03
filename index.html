@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cuentas Hogar | Control Financiero</title>
+  <title>Fabri & Cele | Cuentas Hogar OS</title>
   
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Supabase JS SDK v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
     tailwind.config = {
@@ -20,16 +22,6 @@
           fontFamily: {
             sans: ['Plus Jakarta Sans', 'sans-serif'],
             mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            brand: {
-              cyan: '#06b6d4',
-              blue: '#3b82f6',
-              indigo: '#6366f1',
-              emerald: '#10b981',
-              dark: '#090d16',
-              card: 'rgba(17, 24, 39, 0.72)'
-            }
           }
         }
       }
@@ -37,7 +29,6 @@
   </script>
 
   <style>
-    /* Fondo dinámico con rotación suave de tonos */
     @keyframes bgPulseShift {
       0% { background-position: 0% 50%; }
       50% { background-position: 100% 50%; }
@@ -52,9 +43,8 @@
       min-height: 100vh;
     }
 
-    /* Glassmorphism */
     .glass {
-      background: rgba(15, 23, 42, 0.68);
+      background: rgba(15, 23, 42, 0.70);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.08);
@@ -66,7 +56,7 @@
       box-shadow: 0 0 25px rgba(6, 182, 212, 0.12);
     }
 
-    /* Botón con animación Snake Border */
+    /* Botón Snake Border */
     .snake-btn {
       position: relative;
       overflow: hidden;
@@ -76,9 +66,7 @@
       transition: transform 0.2s ease;
     }
 
-    .snake-btn:active {
-      transform: scale(0.98);
-    }
+    .snake-btn:active { transform: scale(0.98); }
 
     .snake-btn::before {
       content: "";
@@ -87,14 +75,7 @@
       left: -50%;
       width: 200%;
       height: 200%;
-      background: conic-gradient(
-        transparent,
-        transparent,
-        transparent,
-        #06b6d4,
-        #3b82f6,
-        #10b981
-      );
+      background: conic-gradient(transparent, transparent, transparent, #06b6d4, #3b82f6, #ec4899);
       animation: rotateSnake 3.5s linear infinite;
     }
 
@@ -106,16 +87,13 @@
       transition: background 0.3s ease;
     }
 
-    .snake-btn:hover .snake-btn-inner {
-      background: #101b33;
-    }
+    .snake-btn:hover .snake-btn-inner { background: #101b33; }
 
     @keyframes rotateSnake {
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
     }
 
-    /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #090d16; }
     ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
@@ -127,18 +105,17 @@
   <!-- ==================== PANTALLA DE LOGIN ==================== -->
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
     <div class="glass w-full max-w-md rounded-2xl p-8 relative overflow-hidden">
-      <!-- Glow decorativo -->
       <div class="absolute -top-24 -right-24 w-48 h-48 bg-cyan-500/20 rounded-full blur-3xl pointer-events-none"></div>
-      <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-pink-600/20 rounded-full blur-3xl pointer-events-none"></div>
 
       <div class="flex flex-col items-center text-center mb-8">
-        <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/25 mb-4">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-pink-500 flex items-center justify-center shadow-lg shadow-cyan-500/25 mb-4">
           <i data-lucide="wallet" class="w-7 h-7 text-white"></i>
         </div>
-        <h1 class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-cyan-400 bg-clip-text text-transparent">
-          Cuentas Hogar OS
+        <h1 class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-300 via-white to-pink-300 bg-clip-text text-transparent">
+          Fabri & Cele • Finanzas
         </h1>
-        <p class="text-slate-400 text-sm mt-1">Gestión financiera compartida • Acceso privado</p>
+        <p class="text-slate-400 text-sm mt-1">Control de cuentas en tiempo real</p>
       </div>
 
       <form id="login-form" class="space-y-5">
@@ -146,7 +123,7 @@
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Usuario</label>
           <div class="relative">
             <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
-            <input type="text" id="login-user" required placeholder="fabri o pareja"
+            <input type="text" id="login-user" required placeholder="fabri o cele"
               class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition" />
           </div>
         </div>
@@ -161,7 +138,7 @@
         </div>
 
         <div id="login-error" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg p-2.5 text-center">
-          Usuario o contraseña incorrectos. Probá con <b>fabri</b> / <b>1234</b> o <b>pareja</b> / <b>1234</b>.
+          Usuario o contraseña incorrectos. Probá con <b>fabri</b> / <b>1234</b> o <b>cele</b> / <b>1234</b>.
         </div>
 
         <button type="submit" class="snake-btn w-full cursor-pointer">
@@ -174,8 +151,44 @@
 
       <div class="mt-6 pt-5 border-t border-slate-800/80 text-center">
         <p class="text-[11px] text-slate-500">
-          Credenciales iniciales: <span class="text-slate-300 font-mono">fabri / 1234</span> • <span class="text-slate-300 font-mono">pareja / 1234</span>
+          Acceso: <span class="text-cyan-300 font-mono">fabri / 1234</span> • <span class="text-pink-300 font-mono">cele / 1234</span>
         </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CONFIG SUPABASE ==================== -->
+  <div id="config-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass w-full max-w-lg rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="database" class="w-5 h-5 text-emerald-400"></i>
+          <h3 class="font-bold text-white">Conexión a Supabase</h3>
+        </div>
+        <button onclick="closeConfigModal()" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-400">
+        Pegá acá la URL y la Anon Key de tu proyecto Supabase (también podés dejarlas fijas directo en el código del <code class="text-cyan-300">index.html</code>).
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Project URL</label>
+          <input type="text" id="cfg-url" placeholder="https://xxxxxxxxxxxx.supabase.co"
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Anon Public Key</label>
+          <input type="text" id="cfg-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-500" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeConfigModal()" class="px-4 py-2 rounded-xl text-xs text-slate-300 hover:bg-slate-800">Cancelar</button>
+        <button onclick="saveSupabaseConfig()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
+          Guardar y Conectar
+        </button>
       </div>
     </div>
   </div>
@@ -187,15 +200,17 @@
     <header class="glass sticky top-0 z-30 border-b border-slate-800/80">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-md shadow-cyan-500/20">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-pink-500 flex items-center justify-center shadow-md shadow-cyan-500/20">
             <i data-lucide="layers" class="w-5 h-5 text-white"></i>
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <span class="font-bold text-base tracking-tight text-white">Cuentas Hogar</span>
-              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">v1.0 Pro</span>
+              <span class="font-bold text-base tracking-tight text-white">Fabri & Cele</span>
+              <span id="db-status-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                Modo Local
+              </span>
             </div>
-            <p class="text-[11px] text-slate-400 hidden sm:block">Panel financiero sincronizado</p>
+            <p class="text-[11px] text-slate-400 hidden sm:block">Cuentas compartidas • Sincronización en la nube</p>
           </div>
         </div>
 
@@ -206,9 +221,15 @@
 
           <!-- Usuario Activo -->
           <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/60 border border-slate-700/60">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span id="active-user-badge" class="text-xs font-semibold text-slate-200 capitalize">Fabri</span>
+            <span id="user-dot" class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            <span id="active-user-badge" class="text-xs font-semibold text-slate-200">Fabri</span>
           </div>
+
+          <!-- Config Supabase -->
+          <button onclick="openConfigModal()" title="Configurar Supabase"
+            class="p-2 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-cyan-300 border border-slate-700/60 transition">
+            <i data-lucide="database" class="w-4 h-4"></i>
+          </button>
 
           <!-- Botón Exportar -->
           <button onclick="exportData()" title="Exportar respaldo JSON"
@@ -228,9 +249,24 @@
     <!-- Contenido Principal -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
+      <!-- Alerta si falta configurar Supabase -->
+      <div id="supabase-banner" class="hidden glass border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+            <i data-lucide="cloud-off" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-amber-300">Falta conectar tu proyecto de Supabase</p>
+            <p class="text-[11px] text-slate-400">Hacé clic en el botón para pegar tu URL y Anon Key así se sincroniza entre los celus de Fabri y Cele.</p>
+          </div>
+        </div>
+        <button onclick="openConfigModal()" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 text-xs font-semibold shrink-0 transition">
+          Conectar Ahora
+        </button>
+      </div>
+
       <!-- KPIs Cards -->
       <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Total Mes -->
         <div class="glass glass-hover rounded-2xl p-5 transition">
           <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total del Período</span>
@@ -242,7 +278,6 @@
           <p id="kpi-count" class="text-xs text-slate-400 mt-1">0 movimientos registrados</p>
         </div>
 
-        <!-- Pagado -->
         <div class="glass glass-hover rounded-2xl p-5 transition">
           <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ya Pagado</span>
@@ -254,7 +289,6 @@
           <p class="text-xs text-slate-400 mt-1">Cuentas saldadas</p>
         </div>
 
-        <!-- Pendiente -->
         <div class="glass glass-hover rounded-2xl p-5 transition">
           <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Por Pagar</span>
@@ -266,10 +300,9 @@
           <p class="text-xs text-slate-400 mt-1">Vencimientos pendientes</p>
         </div>
 
-        <!-- Aporte Individual -->
         <div class="glass glass-hover rounded-2xl p-5 transition">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Distribución Aportes</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aportes Pagados</span>
             <div class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
               <i data-lucide="users" class="w-4 h-4"></i>
             </div>
@@ -280,22 +313,21 @@
               <span id="kpi-fabri" class="font-bold text-white">$ 0</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-pink-300">Pareja:</span>
-              <span id="kpi-pareja" class="font-bold text-white">$ 0</span>
+              <span class="text-pink-300">Cele:</span>
+              <span id="kpi-cele" class="font-bold text-white">$ 0</span>
             </div>
           </div>
-          <!-- Barra visual -->
           <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2.5 flex">
             <div id="bar-fabri" class="bg-cyan-400 h-full transition-all duration-500" style="width: 50%"></div>
-            <div id="bar-pareja" class="bg-pink-400 h-full transition-all duration-500" style="width: 50%"></div>
+            <div id="bar-cele" class="bg-pink-400 h-full transition-all duration-500" style="width: 50%"></div>
           </div>
         </div>
       </section>
 
-      <!-- Grid Principal: Formulario + Lista -->
+      <!-- Grid Principal -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
-        <!-- Formulario Nueva Cuenta (4 cols) -->
+        <!-- Formulario (4 cols) -->
         <section class="lg:col-span-4">
           <div class="glass rounded-2xl p-5 sticky top-22">
             <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-800">
@@ -319,7 +351,7 @@
                 <div>
                   <label class="block text-xs font-medium text-slate-400 mb-1">Fecha</label>
                   <input type="date" id="exp-date" required
-                    class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500" />
+                    class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-cyan-500" />
                 </div>
               </div>
 
@@ -343,7 +375,7 @@
                   <select id="exp-payer"
                     class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
                     <option value="Fabri">Fabri</option>
-                    <option value="Pareja">Pareja</option>
+                    <option value="Cele">Cele</option>
                   </select>
                 </div>
               </div>
@@ -372,7 +404,7 @@
                   class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
               </div>
 
-              <button type="submit" class="snake-btn w-full cursor-pointer mt-2">
+              <button type="submit" id="submit-btn" class="snake-btn w-full cursor-pointer mt-2">
                 <div class="snake-btn-inner py-2.5 px-4 flex items-center justify-center gap-2 font-semibold text-sm text-cyan-300">
                   <i data-lucide="save" class="w-4 h-4"></i>
                   <span>Guardar Movimiento</span>
@@ -384,7 +416,6 @@
 
         <!-- Listado y Filtros (8 cols) -->
         <section class="lg:col-span-8 space-y-4">
-          <!-- Barra de Búsqueda y Filtros -->
           <div class="glass rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-center justify-between">
             <div class="relative w-full sm:w-64">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
@@ -395,9 +426,9 @@
             <div class="flex items-center gap-2 w-full sm:w-auto overflow-x-auto">
               <select id="filter-payer"
                 class="bg-slate-900/80 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
-                <option value="ALL">Todos</option>
+                <option value="ALL">Todos (Fabri & Cele)</option>
                 <option value="Fabri">Solo Fabri</option>
-                <option value="Pareja">Solo Pareja</option>
+                <option value="Cele">Solo Cele</option>
               </select>
 
               <select id="filter-status"
@@ -409,7 +440,6 @@
             </div>
           </div>
 
-          <!-- Tabla / Cards de Movimientos -->
           <div class="glass rounded-2xl overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
@@ -428,7 +458,10 @@
               </table>
             </div>
 
-            <!-- Estado vacío -->
+            <div id="loading-state" class="hidden py-12 px-4 text-center">
+              <p class="text-xs font-mono text-cyan-400 animate-pulse">Sincronizando con Supabase...</p>
+            </div>
+
             <div id="empty-state" class="hidden py-12 px-4 text-center">
               <div class="w-12 h-12 rounded-2xl bg-slate-800/80 text-slate-500 flex items-center justify-center mx-auto mb-3">
                 <i data-lucide="inbox" class="w-6 h-6"></i>
@@ -444,48 +477,23 @@
   </div>
 
   <script>
-    // Inicializar iconos
     lucide.createIcons();
 
-    // Usuarios permitidos (Editable fácilmente o migrar a Supabase Auth)
+    // ==================== CONFIGURACIÓN SUPABASE ====================
+    // Podés pegar tus credenciales fijas acá abajo entre comillas, o cargarlas desde el botón de base de datos en la web:
+    const DEFAULT_SUPABASE_URL = ''; 
+    const DEFAULT_SUPABASE_ANON_KEY = '';
+
+    let supabaseClient = null;
+    let isCloudConnected = false;
+
+    // ==================== USUARIOS ====================
     const USERS = {
-      'fabri': { pass: '1234', displayName: 'Fabri' },
-      'pareja': { pass: '1234', displayName: 'Pareja' }
+      'fabri': { pass: '1234', displayName: 'Fabri', color: 'bg-cyan-400' },
+      'cele':  { pass: '1234', displayName: 'Cele',  color: 'bg-pink-400' }
     };
 
-    // Estado de la aplicación
-    let expenses = JSON.parse(localStorage.getItem('cuentas_hogar_data')) || [
-      {
-        id: 1,
-        title: 'EPE - Energía Eléctrica',
-        amount: 68500,
-        date: new Date().toISOString().slice(0, 10),
-        category: 'Servicios',
-        payer: 'Fabri',
-        status: 'Pagado',
-        note: 'Débito automático / Comprobante #4021'
-      },
-      {
-        id: 2,
-        title: 'Internet Fibra Óptica',
-        amount: 34200,
-        date: new Date().toISOString().slice(0, 10),
-        category: 'Servicios',
-        payer: 'Pareja',
-        status: 'Pagado',
-        note: 'Transferencia enviada al grupo'
-      },
-      {
-        id: 3,
-        title: 'Insumos Pileta / Cloro',
-        amount: 28000,
-        date: new Date().toISOString().slice(0, 10),
-        category: 'Hogar',
-        payer: 'Fabri',
-        status: 'Pendiente',
-        note: 'Falta abonar saldo'
-      }
-    ];
+    let expenses = [];
 
     // DOM Elements
     const loginScreen = document.getElementById('login-screen');
@@ -495,35 +503,96 @@
     const expenseForm = document.getElementById('expense-form');
     const expensesList = document.getElementById('expenses-list');
     const emptyState = document.getElementById('empty-state');
+    const loadingState = document.getElementById('loading-state');
 
-    // Setear fechas por defecto
     const today = new Date().toISOString().slice(0, 10);
     document.getElementById('exp-date').value = today;
     document.getElementById('filter-month').value = today.slice(0, 7);
 
-    // Verificar sesión activa
+    // Inicializar conexión a Supabase
+    function initSupabase() {
+      const url = DEFAULT_SUPABASE_URL || localStorage.getItem('sb_cuentas_url') || '';
+      const key = DEFAULT_SUPABASE_ANON_KEY || localStorage.getItem('sb_cuentas_key') || '';
+
+      const badge = document.getElementById('db-status-badge');
+      const banner = document.getElementById('supabase-banner');
+
+      if (url && key && window.supabase) {
+        try {
+          supabaseClient = window.supabase.createClient(url, key);
+          isCloudConnected = true;
+          badge.textContent = 'Supabase Online';
+          badge.className = 'text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          banner.classList.add('hidden');
+          subscribeRealtime();
+        } catch (err) {
+          console.error('Error iniciando Supabase:', err);
+          isCloudConnected = false;
+        }
+      } else {
+        isCloudConnected = false;
+        badge.textContent = 'Modo Local';
+        badge.className = 'text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        banner.classList.remove('hidden');
+      }
+    }
+
+    // Suscripción Realtime para ver cambios de Cele o Fabri en vivo
+    function subscribeRealtime() {
+      if (!supabaseClient) return;
+      supabaseClient
+        .channel('cuentas_hogar_changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'cuentas_hogar' }, () => {
+          loadExpenses();
+        })
+        .subscribe();
+    }
+
+    // Modal de Configuración
+    function openConfigModal() {
+      document.getElementById('cfg-url').value = DEFAULT_SUPABASE_URL || localStorage.getItem('sb_cuentas_url') || '';
+      document.getElementById('cfg-key').value = DEFAULT_SUPABASE_ANON_KEY || localStorage.getItem('sb_cuentas_key') || '';
+      document.getElementById('config-modal').classList.remove('hidden');
+    }
+
+    function closeConfigModal() {
+      document.getElementById('config-modal').classList.add('hidden');
+    }
+
+    function saveSupabaseConfig() {
+      const url = document.getElementById('cfg-url').value.trim();
+      const key = document.getElementById('cfg-key').value.trim();
+      localStorage.setItem('sb_cuentas_url', url);
+      localStorage.setItem('sb_cuentas_key', key);
+      closeConfigModal();
+      initSupabase();
+      loadExpenses();
+    }
+
+    // Auth
     function checkAuth() {
-      const sessionUser = sessionStorage.getItem('cuentas_user');
+      const sessionUser = localStorage.getItem('cuentas_user_persistent');
       if (sessionUser && USERS[sessionUser]) {
         loginScreen.classList.add('hidden');
         appScreen.classList.remove('hidden');
         document.getElementById('active-user-badge').textContent = USERS[sessionUser].displayName;
+        document.getElementById('user-dot').className = `w-2 h-2 rounded-full ${USERS[sessionUser].color} animate-pulse`;
         document.getElementById('exp-payer').value = USERS[sessionUser].displayName;
-        renderAll();
+        initSupabase();
+        loadExpenses();
       } else {
         loginScreen.classList.remove('hidden');
         appScreen.classList.add('hidden');
       }
     }
 
-    // Manejar Login
     loginForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const userVal = document.getElementById('login-user').value.trim().toLowerCase();
       const passVal = document.getElementById('login-pass').value.trim();
 
       if (USERS[userVal] && USERS[userVal].pass === passVal) {
-        sessionStorage.setItem('cuentas_user', userVal);
+        localStorage.setItem('cuentas_user_persistent', userVal);
         loginError.classList.add('hidden');
         checkAuth();
       } else {
@@ -532,94 +601,124 @@
     });
 
     function logout() {
-      sessionStorage.removeItem('cuentas_user');
+      localStorage.removeItem('cuentas_user_persistent');
       checkAuth();
     }
 
-    // Guardar en LocalStorage
-    function saveExpenses() {
-      localStorage.setItem('cuentas_hogar_data', JSON.stringify(expenses));
-      renderAll();
+    // Cargar datos (Supabase o LocalStorage fallback)
+    async function loadExpenses() {
+      if (isCloudConnected && supabaseClient) {
+        loadingState.classList.remove('hidden');
+        emptyState.classList.add('hidden');
+        const { data, error } = await supabaseClient
+          .from('cuentas_hogar')
+          .select('*')
+          .order('date', { ascending: false })
+          .order('id', { ascending: false });
+
+        loadingState.classList.add('hidden');
+        if (error) {
+          console.error('Error cargando de Supabase:', error);
+          alert('Error conectando con Supabase. Revisá la URL, la Key o que hayas ejecutado el SQL.');
+        } else {
+          expenses = data || [];
+          renderAll();
+        }
+      } else {
+        expenses = JSON.parse(localStorage.getItem('cuentas_hogar_local')) || [];
+        renderAll();
+      }
     }
 
-    // Agregar nuevo gasto
-    expenseForm.addEventListener('submit', (e) => {
+    // Guardar nuevo gasto
+    expenseForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const title = document.getElementById('exp-title').value.trim();
-      const amount = parseFloat(document.getElementById('exp-amount').value);
-      const date = document.getElementById('exp-date').value;
-      const category = document.getElementById('exp-category').value;
-      const payer = document.getElementById('exp-payer').value;
-      const status = document.querySelector('input[name="exp-status"]:checked').value;
-      const note = document.getElementById('exp-note').value.trim();
-
       const newItem = {
-        id: Date.now(),
-        title,
-        amount,
-        date,
-        category,
-        payer,
-        status,
-        note
+        title: document.getElementById('exp-title').value.trim(),
+        amount: parseFloat(document.getElementById('exp-amount').value),
+        date: document.getElementById('exp-date').value,
+        category: document.getElementById('exp-category').value,
+        payer: document.getElementById('exp-payer').value,
+        status: document.querySelector('input[name="exp-status"]:checked').value,
+        note: document.getElementById('exp-note').value.trim()
       };
 
-      expenses.unshift(newItem);
-      saveExpenses();
+      if (isCloudConnected && supabaseClient) {
+        const { error } = await supabaseClient.from('cuentas_hogar').insert([newItem]);
+        if (error) {
+          alert('No se pudo guardar en Supabase: ' + error.message);
+          return;
+        }
+        await loadExpenses();
+      } else {
+        newItem.id = Date.now();
+        expenses.unshift(newItem);
+        localStorage.setItem('cuentas_hogar_local', JSON.stringify(expenses));
+        renderAll();
+      }
 
-      // Reset parcial manteniendo fecha y usuario
       document.getElementById('exp-title').value = '';
       document.getElementById('exp-amount').value = '';
       document.getElementById('exp-note').value = '';
     });
 
-    // Alternar estado Pagado / Pendiente
-    function toggleStatus(id) {
-      expenses = expenses.map(item => {
-        if (item.id === id) {
-          return { ...item, status: item.status === 'Pagado' ? 'Pendiente' : 'Pagado' };
-        }
-        return item;
-      });
-      saveExpenses();
-    }
-
-    // Eliminar movimiento
-    function deleteExpense(id) {
-      if (confirm('¿Eliminar este registro?')) {
-        expenses = expenses.filter(item => item.id !== id);
-        saveExpenses();
+    // Cambiar estado Pagado / Pendiente
+    async function toggleStatus(id, currentStatus) {
+      const nextStatus = currentStatus === 'Pagado' ? 'Pendiente' : 'Pagado';
+      if (isCloudConnected && supabaseClient) {
+        const { error } = await supabaseClient
+          .from('cuentas_hogar')
+          .update({ status: nextStatus })
+          .eq('id', id);
+        if (!error) await loadExpenses();
+      } else {
+        expenses = expenses.map(item => item.id === id ? { ...item, status: nextStatus } : item);
+        localStorage.setItem('cuentas_hogar_local', JSON.stringify(expenses));
+        renderAll();
       }
     }
 
-    // Formatear moneda ARS
-    function formatMoney(num) {
-      return '$ ' + num.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    // Eliminar movimiento
+    async function deleteExpense(id) {
+      if (!confirm('¿Eliminar este registro?')) return;
+      if (isCloudConnected && supabaseClient) {
+        const { error } = await supabaseClient
+          .from('cuentas_hogar')
+          .delete()
+          .eq('id', id);
+        if (!error) await loadExpenses();
+      } else {
+        expenses = expenses.filter(item => item.id !== id);
+        localStorage.setItem('cuentas_hogar_local', JSON.stringify(expenses));
+        renderAll();
+      }
     }
 
-    // Renderizar tabla y KPIs
+    function formatMoney(num) {
+      return '$ ' + Number(num).toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
     function renderAll() {
       const selectedMonth = document.getElementById('filter-month').value;
       const searchQuery = document.getElementById('search-input').value.toLowerCase();
       const filterPayer = document.getElementById('filter-payer').value;
       const filterStatus = document.getElementById('filter-status').value;
 
-      // Filtrar por mes primero para KPIs
       const monthItems = selectedMonth
         ? expenses.filter(i => i.date.startsWith(selectedMonth))
         : expenses;
 
-      // Calcular KPIs del período
-      let total = 0, paid = 0, pending = 0, fabriTotal = 0, parejaTotal = 0;
+      let total = 0, paid = 0, pending = 0, fabriTotal = 0, celeTotal = 0;
 
       monthItems.forEach(item => {
-        total += item.amount;
+        const amt = Number(item.amount) || 0;
+        total += amt;
         if (item.status === 'Pagado') {
-          paid += item.amount;
-          if (item.payer === 'Fabri') fabriTotal += item.amount;
-          if (item.payer === 'Pareja') parejaTotal += item.amount;
+          paid += amt;
+          if (item.payer === 'Fabri') fabriTotal += amt;
+          if (item.payer === 'Cele') celeTotal += amt;
         } else {
-          pending += item.amount;
+          pending += amt;
         }
       });
 
@@ -628,19 +727,18 @@
       document.getElementById('kpi-paid').textContent = formatMoney(paid);
       document.getElementById('kpi-pending').textContent = formatMoney(pending);
       document.getElementById('kpi-fabri').textContent = formatMoney(fabriTotal);
-      document.getElementById('kpi-pareja').textContent = formatMoney(parejaTotal);
+      document.getElementById('kpi-cele').textContent = formatMoney(celeTotal);
 
-      const sumPaidPayers = fabriTotal + parejaTotal;
+      const sumPaidPayers = fabriTotal + celeTotal;
       if (sumPaidPayers > 0) {
         const fabriPct = Math.round((fabriTotal / sumPaidPayers) * 100);
         document.getElementById('bar-fabri').style.width = `${fabriPct}%`;
-        document.getElementById('bar-pareja').style.width = `${100 - fabriPct}%`;
+        document.getElementById('bar-cele').style.width = `${100 - fabriPct}%`;
       } else {
         document.getElementById('bar-fabri').style.width = '50%';
-        document.getElementById('bar-pareja').style.width = '50%';
+        document.getElementById('bar-cele').style.width = '50%';
       }
 
-      // Aplicar filtros adicionales para la tabla
       const filtered = monthItems.filter(item => {
         const matchesSearch = item.title.toLowerCase().includes(searchQuery) ||
                               (item.note && item.note.toLowerCase().includes(searchQuery)) ||
@@ -684,7 +782,7 @@
               </span>
             </td>
             <td class="py-3.5 px-3">
-              <button onclick="toggleStatus(${item.id})" title="Clic para cambiar estado"
+              <button onclick="toggleStatus(${item.id}, '${item.status}')" title="Clic para cambiar estado"
                 class="text-xs font-semibold px-2.5 py-1 rounded-full border cursor-pointer transition hover:brightness-125 ${statusBadge}">
                 ${isPaid ? '✅ Pagado' : '⏳ Pendiente'}
               </button>
@@ -705,23 +803,20 @@
       }
     }
 
-    // Exportar JSON
     function exportData() {
       const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(expenses, null, 2));
       const downloadAnchor = document.createElement('a');
       downloadAnchor.setAttribute("href", dataStr);
-      downloadAnchor.setAttribute("download", `cuentas_hogar_${new Date().toISOString().slice(0,10)}.json`);
+      downloadAnchor.setAttribute("download", `fabri_cele_cuentas_${new Date().toISOString().slice(0,10)}.json`);
       document.body.appendChild(downloadAnchor);
       downloadAnchor.click();
       downloadAnchor.remove();
     }
 
-    // Listeners de filtros
     ['filter-month', 'search-input', 'filter-payer', 'filter-status'].forEach(id => {
       document.getElementById(id).addEventListener('input', renderAll);
     });
 
-    // Arrancar
     checkAuth();
   </script>
 </body>
