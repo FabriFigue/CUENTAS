@@ -11,8 +11,6 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Supabase JS SDK v2 (Opcional) -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
     tailwind.config = {
@@ -164,7 +162,7 @@
         </button>
       </div>
       <p class="text-xs text-slate-400">
-        Configurá los ingresos disponibles para el período seleccionado (<span id="income-period-label" class="text-cyan-300 font-mono"></span>) y calculamos cuánto queda libre después de pagar las cuentas.
+        Configurá los ingresos disponibles para el período seleccionado (<span id="income-period-label" class="text-cyan-300 font-mono"></span>). Se autoguarda al instante mientras escribís.
       </p>
       <div class="space-y-3">
         <div>
@@ -179,9 +177,8 @@
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeIncomeModal()" class="px-4 py-2 rounded-xl text-xs text-slate-300 hover:bg-slate-800">Cancelar</button>
-        <button onclick="saveIncomeData()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
-          Guardar Ingresos
+        <button onclick="closeIncomeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+          Listo
         </button>
       </div>
     </div>
@@ -214,11 +211,13 @@
           <div>
             <div class="flex items-center gap-2">
               <span class="font-bold text-base tracking-tight text-white">Fabri & Cele</span>
-              <span class="hidden sm:inline-block text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                Hogar OS
+              <!-- Indicador de Autoguardado -->
+              <span id="autosave-indicator" class="inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 transition-all duration-300">
+                <i data-lucide="check-circle-2" class="w-3 h-3"></i>
+                <span id="autosave-text">Autoguardado</span>
               </span>
             </div>
-            <p class="text-[11px] text-slate-400 hidden md:block">Control de cuentas, tarjetas y cuotas</p>
+            <p class="text-[11px] text-slate-400 hidden md:block">Cada modificación se guarda automáticamente</p>
           </div>
         </div>
 
@@ -358,10 +357,10 @@
             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
               <div class="flex items-center gap-2">
                 <i data-lucide="plus-circle" class="w-5 h-5 text-cyan-400"></i>
-                <h2 id="form-title" class="font-bold text-base text-white">Registrar Cuenta / Pago</h2>
+                <h2 id="form-title" class="font-bold text-base text-white">Nueva Cuenta / Pago</h2>
               </div>
-              <button type="button" id="cancel-edit-btn" onclick="resetForm()" class="hidden text-xs text-rose-400 hover:underline">
-                Cancelar edición
+              <button type="button" id="cancel-edit-btn" onclick="resetForm()" class="hidden text-xs font-semibold text-emerald-400 hover:underline">
+                + Nueva cuenta
               </button>
             </div>
 
@@ -452,10 +451,10 @@
                   class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-cyan-300 hover:file:bg-slate-700 cursor-pointer" />
               </div>
 
-              <button type="submit" class="snake-btn w-full cursor-pointer mt-2">
+              <button type="submit" id="submit-btn" class="snake-btn w-full cursor-pointer mt-2">
                 <div class="snake-btn-inner py-2.5 px-4 flex items-center justify-center gap-2 font-semibold text-sm text-cyan-300">
-                  <i data-lucide="save" class="w-4 h-4"></i>
-                  <span id="submit-btn-text">Guardar Movimiento</span>
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span id="submit-btn-text">Agregar a la Lista</span>
                 </div>
               </button>
             </form>
@@ -576,6 +575,7 @@
     // Estado persistente
     let expenses = JSON.parse(localStorage.getItem('fc_cuentas_v2')) || SEED_EXPENSES;
     let incomes = JSON.parse(localStorage.getItem('fc_ingresos_v2')) || SEED_INCOMES;
+    let saveBadgeTimer = null;
 
     // DOM Elements
     const loginScreen = document.getElementById('login-screen');
@@ -591,9 +591,26 @@
     document.getElementById('exp-date').value = today;
     document.getElementById('filter-month').value = '2026-11';
 
-    function saveAll() {
+    // Feedback visual de autoguardado en tiempo real
+    function triggerAutosaveBadge(msg = 'Guardado ahora') {
+      const badge = document.getElementById('autosave-indicator');
+      const text = document.getElementById('autosave-text');
+      if (!badge || !text) return;
+
+      text.textContent = msg;
+      badge.className = 'inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-400/50 shadow-sm shadow-cyan-500/20 transition-all duration-300';
+
+      clearTimeout(saveBadgeTimer);
+      saveBadgeTimer = setTimeout(() => {
+        text.textContent = 'Autoguardado';
+        badge.className = 'inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 transition-all duration-300';
+      }, 1500);
+    }
+
+    function saveAll(msg = 'Guardado ahora') {
       localStorage.setItem('fc_cuentas_v2', JSON.stringify(expenses));
       localStorage.setItem('fc_ingresos_v2', JSON.stringify(incomes));
+      triggerAutosaveBadge(msg);
       renderAll();
     }
 
@@ -601,7 +618,7 @@
       if (confirm('¿Restaurar los datos base de Octubre y Noviembre 2026? Se reemplazarán los cambios actuales.')) {
         expenses = [...SEED_EXPENSES];
         incomes = { ...SEED_INCOMES };
-        saveAll();
+        saveAll('Base restaurada');
       }
     }
 
@@ -640,7 +657,7 @@
       checkAuth();
     }
 
-    // Modales de Ingresos / Sueldos
+    // ==================== AUTOGUARDADO DE SUELDOS ====================
     function openIncomeModal() {
       const period = document.getElementById('filter-month').value;
       const targetKey = period === 'ALL' ? '2026-12' : period;
@@ -655,16 +672,19 @@
       document.getElementById('income-modal').classList.add('hidden');
     }
 
-    function saveIncomeData() {
+    function autoSaveIncomeInputs() {
       const period = document.getElementById('filter-month').value;
       const targetKey = period === 'ALL' ? '2026-12' : period;
       incomes[targetKey] = {
         fabri: parseFloat(document.getElementById('inc-fabri').value) || 0,
         cele: parseFloat(document.getElementById('inc-cele').value) || 0
       };
-      closeIncomeModal();
-      saveAll();
+      saveAll('Sueldos guardados');
     }
+
+    ['inc-fabri', 'inc-cele'].forEach(id => {
+      document.getElementById(id).addEventListener('input', autoSaveIncomeInputs);
+    });
 
     // Convertir imagen subida a Base64 comprimido
     function readImageAsBase64(file) {
@@ -689,10 +709,11 @@
       });
     }
 
-    // Guardar o Actualizar Movimiento
-    expenseForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
+    // ==================== AUTOGUARDADO EN TIEMPO REAL AL EDITAR ====================
+    async function syncLiveEdit() {
       const editId = document.getElementById('edit-id').value;
+      if (!editId) return; // Si es registro nuevo, espera a que se agregue a la lista
+
       const title = document.getElementById('exp-title').value.trim();
       const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
       const date = document.getElementById('exp-date').value;
@@ -704,45 +725,78 @@
       const fileInput = document.getElementById('exp-file');
       const newReceipt = fileInput.files[0] ? await readImageAsBase64(fileInput.files[0]) : null;
 
+      expenses = expenses.map(item => {
+        if (item.id === Number(editId)) {
+          return {
+            ...item,
+            title: title || item.title,
+            amount,
+            date: date || item.date,
+            category,
+            payer,
+            installment,
+            status,
+            note,
+            receipt: newReceipt !== null ? newReceipt : item.receipt
+          };
+        }
+        return item;
+      });
+
+      saveAll('Cambio autoguardado');
+    }
+
+    // Escuchar cada tecla o cambio en el formulario para autoguardar si está editando
+    ['exp-title', 'exp-amount', 'exp-date', 'exp-category', 'exp-payer', 'exp-installment', 'exp-note', 'exp-file'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', syncLiveEdit);
+      el.addEventListener('change', syncLiveEdit);
+    });
+    document.querySelectorAll('input[name="exp-status"]').forEach(radio => {
+      radio.addEventListener('change', syncLiveEdit);
+    });
+
+    // Submit del formulario (para crear nuevo registro o finalizar edición)
+    expenseForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('edit-id').value;
+
       if (editId) {
-        expenses = expenses.map(item => {
-          if (item.id === Number(editId)) {
-            return {
-              ...item,
-              title,
-              amount,
-              date,
-              category,
-              payer,
-              installment,
-              status,
-              note,
-              receipt: newReceipt !== null ? newReceipt : item.receipt
-            };
-          }
-          return item;
-        });
-      } else {
-        expenses.unshift({
-          id: Date.now(),
-          title,
-          amount,
-          date,
-          category,
-          payer,
-          installment,
-          status,
-          note,
-          receipt: newReceipt || ''
-        });
+        await syncLiveEdit();
+        resetForm();
+        return;
       }
+
+      const title = document.getElementById('exp-title').value.trim();
+      const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
+      const date = document.getElementById('exp-date').value;
+      const category = document.getElementById('exp-category').value;
+      const payer = document.getElementById('exp-payer').value;
+      const installment = document.getElementById('exp-installment').value.trim();
+      const status = document.querySelector('input[name="exp-status"]:checked').value;
+      const note = document.getElementById('exp-note').value.trim();
+      const fileInput = document.getElementById('exp-file');
+      const newReceipt = fileInput.files[0] ? await readImageAsBase64(fileInput.files[0]) : '';
+
+      expenses.unshift({
+        id: Date.now(),
+        title,
+        amount,
+        date,
+        category,
+        payer,
+        installment,
+        status,
+        note,
+        receipt: newReceipt
+      });
 
       document.getElementById('filter-month').value = date.slice(0, 7);
       resetForm();
-      saveAll();
+      saveAll('Cuenta agregada');
     });
 
-    // Cargar fila en formulario para editar
+    // Cargar fila en formulario para editar con autoguardado activo
     function editExpense(id) {
       const item = expenses.find(i => i.id === id);
       if (!item) return;
@@ -756,9 +810,10 @@
       document.getElementById('exp-note').value = item.note || '';
       document.querySelector(`input[name="exp-status"][value="${item.status}"]`).checked = true;
 
-      document.getElementById('form-title').textContent = 'Editando Cuenta';
-      document.getElementById('submit-btn-text').textContent = 'Actualizar Cuenta';
+      document.getElementById('form-title').textContent = 'Editando (Autoguardado activo)';
+      document.getElementById('submit-btn-text').textContent = 'Listo / Salir de Edición';
       document.getElementById('cancel-edit-btn').classList.remove('hidden');
+      renderAll();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -769,9 +824,17 @@
       document.getElementById('exp-installment').value = '';
       document.getElementById('exp-note').value = '';
       document.getElementById('exp-file').value = '';
-      document.getElementById('form-title').textContent = 'Registrar Cuenta / Pago';
-      document.getElementById('submit-btn-text').textContent = 'Guardar Movimiento';
+      document.getElementById('form-title').textContent = 'Nueva Cuenta / Pago';
+      document.getElementById('submit-btn-text').textContent = 'Agregar a la Lista';
       document.getElementById('cancel-edit-btn').classList.add('hidden');
+      renderAll();
+    }
+
+    // Edición rápida de monto directo en la tabla (autoguarda al cambiar)
+    function inlineUpdateAmount(id, val) {
+      const num = parseFloat(val) || 0;
+      expenses = expenses.map(item => item.id === id ? { ...item, amount: num } : item);
+      saveAll('Monto actualizado');
     }
 
     // Duplicar cuenta / cuota para el mes siguiente
@@ -801,21 +864,23 @@
       };
 
       expenses.unshift(cloned);
-      alert(`Se generó "${cloned.title}" en ${nextDate.slice(0, 7)} como Pendiente.`);
-      saveAll();
+      saveAll(`Clonado a ${nextDate.slice(0, 7)}`);
     }
 
     function toggleStatus(id) {
       expenses = expenses.map(item =>
         item.id === id ? { ...item, status: item.status === 'Pagado' ? 'Pendiente' : 'Pagado' } : item
       );
-      saveAll();
+      saveAll('Estado actualizado');
     }
 
     function deleteExpense(id) {
       if (confirm('¿Eliminar este registro?')) {
+        if (Number(document.getElementById('edit-id').value) === id) {
+          resetForm();
+        }
         expenses = expenses.filter(item => item.id !== id);
-        saveAll();
+        saveAll('Registro eliminado');
       }
     }
 
@@ -840,6 +905,7 @@
       const searchQuery = document.getElementById('search-input').value.toLowerCase();
       const filterPayer = document.getElementById('filter-payer').value;
       const filterStatus = document.getElementById('filter-status').value;
+      const activeEditId = Number(document.getElementById('edit-id').value);
 
       const monthItems = selectedMonth !== 'ALL'
         ? expenses.filter(i => i.date.startsWith(selectedMonth))
@@ -911,6 +977,7 @@
         emptyState.classList.add('hidden');
         filtered.forEach(item => {
           const isPaid = item.status === 'Pagado';
+          const isBeingEdited = item.id === activeEditId;
           const payerBadge = item.payer === 'Fabri'
             ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
             : 'bg-pink-500/15 text-pink-300 border-pink-500/30';
@@ -920,7 +987,10 @@
             : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
 
           const tr = document.createElement('tr');
-          tr.className = 'hover:bg-slate-800/40 transition group';
+          tr.className = isBeingEdited
+            ? 'bg-cyan-500/10 border-l-2 border-l-cyan-400 transition group'
+            : 'hover:bg-slate-800/40 transition group';
+
           tr.innerHTML = `
             <td class="py-3.5 px-4">
               <div class="flex items-center gap-2">
@@ -947,11 +1017,17 @@
               </button>
             </td>
             <td class="py-3.5 px-4 text-right font-mono font-bold text-white">
-              ${formatMoney(item.amount)}
+              <div class="inline-flex items-center justify-end gap-1">
+                <span class="text-slate-400 text-xs">$</span>
+                <input type="number" value="${item.amount}" step="any"
+                  onchange="inlineUpdateAmount(${item.id}, this.value)"
+                  title="Editá el monto directo y presioná Enter o salí del campo"
+                  class="w-24 text-right bg-transparent hover:bg-slate-800/80 focus:bg-slate-900 border border-transparent hover:border-slate-700 focus:border-cyan-500 rounded-lg px-1.5 py-0.5 text-sm font-mono font-bold text-white focus:outline-none transition" />
+              </div>
             </td>
             <td class="py-3.5 px-4 text-center">
               <div class="flex items-center justify-center gap-1">
-                <button onclick="editExpense(${item.id})" title="Editar monto o datos"
+                <button onclick="editExpense(${item.id})" title="Editar todos los campos"
                   class="p-1.5 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition">
                   <i data-lucide="pencil" class="w-4 h-4"></i>
                 </button>
@@ -993,8 +1069,7 @@
           const parsed = JSON.parse(e.target.result);
           if (parsed.expenses) expenses = parsed.expenses;
           if (parsed.incomes) incomes = parsed.incomes;
-          saveAll();
-          alert('¡Respaldo importado con éxito!');
+          saveAll('Respaldo importado');
         } catch (err) {
           alert('El archivo seleccionado no es un respaldo válido.');
         }
