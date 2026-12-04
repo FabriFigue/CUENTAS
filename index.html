@@ -11,6 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <script>
     tailwind.config = {
@@ -162,7 +164,7 @@
         </button>
       </div>
       <p class="text-xs text-slate-400">
-        Configurá los ingresos disponibles para el período seleccionado (<span id="income-period-label" class="text-cyan-300 font-mono"></span>). Se autoguarda al instante mientras escribís.
+        Ingresos para <span id="income-period-label" class="text-cyan-300 font-mono"></span>. Se autoguarda al instante mientras escribís.
       </p>
       <div class="space-y-3">
         <div>
@@ -179,6 +181,90 @@
       <div class="flex justify-end gap-2 pt-2">
         <button onclick="closeIncomeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
           Listo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL RESUMEN TARJETA & DETECTOR NUEVOS ==================== -->
+  <div id="card-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass w-full max-w-3xl rounded-2xl p-6 space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="credit-card" class="w-5 h-5 text-cyan-400"></i>
+          <div>
+            <h3 id="card-modal-title" class="font-bold text-white text-base">Desglose Resumen de Tarjeta</h3>
+            <p id="card-modal-sub" class="text-[11px] text-slate-400">Pegá el detalle de tu home banking para analizar consumos y detectar nuevos conceptos</p>
+          </div>
+        </div>
+        <button onclick="closeCardModal()" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto space-y-4 pr-1 flex-1">
+        <!-- Importador rápido por texto -->
+        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-cyan-300 flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Pegar líneas del resumen (Ej: "MERCADOLIBRE*PILETA 3/6  45000")</span>
+            </label>
+            <span class="text-[10px] text-slate-400">Compara contra el mes anterior</span>
+          </div>
+          <textarea id="card-raw-paste" rows="3" placeholder="Pegá acá las líneas copiadas de tu resumen PDF o Home Banking (cada línea con descripción y monto al final)..."
+            class="w-full bg-slate-950/90 border border-slate-700/80 rounded-xl p-2.5 text-xs font-mono text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500"></textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onclick="parseCardStatement()" class="px-3.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="scan-search" class="w-3.5 h-3.5"></i>
+              <span>Analizar y Detectar Nuevos</span>
+            </button>
+            <button type="button" onclick="syncCardTotalFromItems()" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+              <span>Actualizar Monto Total de Tarjeta con esta Suma</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Agregar ítem manual al resumen -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <input type="text" id="subitem-desc" placeholder="Concepto (ej: Netflix, Farmacia, Cuota Pileta)"
+            class="sm:col-span-6 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500" />
+          <input type="text" id="subitem-inst" placeholder="Cuota (ej: 2/6)"
+            class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-500" />
+          <input type="number" id="subitem-amt" placeholder="Monto $"
+            class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-500" />
+          <button type="button" onclick="addManualCardItem()" class="sm:col-span-2 bg-indigo-500 hover:bg-indigo-400 text-white font-semibold rounded-xl py-2 text-xs transition">
+            + Sumar
+          </button>
+        </div>
+
+        <!-- Tabla de consumos dentro de la tarjeta -->
+        <div class="border border-slate-800 rounded-xl overflow-hidden">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-900/90 text-slate-400 uppercase text-[10px]">
+              <tr>
+                <th class="py-2.5 px-3">Concepto en Resumen</th>
+                <th class="py-2.5 px-2">Cuota</th>
+                <th class="py-2.5 px-2">Estado</th>
+                <th class="py-2.5 px-3 text-right">Importe</th>
+                <th class="py-2.5 px-2 text-center">Quitar</th>
+              </tr>
+            </thead>
+            <tbody id="card-subitems-list" class="divide-y divide-slate-800/70">
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-3 border-t border-slate-800 shrink-0">
+        <div class="text-xs text-slate-400">
+          Suma desglosada: <span id="card-items-sum" class="font-mono font-bold text-white text-sm">$ 0</span>
+          <span class="mx-2 text-slate-600">|</span>
+          Nuevos detectados: <span id="card-new-count" class="font-mono font-bold text-amber-300">0</span>
+        </div>
+        <button onclick="closeCardModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition">
+          Cerrar
         </button>
       </div>
     </div>
@@ -211,13 +297,12 @@
           <div>
             <div class="flex items-center gap-2">
               <span class="font-bold text-base tracking-tight text-white">Fabri & Cele</span>
-              <!-- Indicador de Autoguardado -->
               <span id="autosave-indicator" class="inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 transition-all duration-300">
                 <i data-lucide="check-circle-2" class="w-3 h-3"></i>
                 <span id="autosave-text">Autoguardado</span>
               </span>
             </div>
-            <p class="text-[11px] text-slate-400 hidden md:block">Cada modificación se guarda automáticamente</p>
+            <p class="text-[11px] text-slate-400 hidden md:block">Control financiero inteligente, gastos fijos y tarjetas</p>
           </div>
         </div>
 
@@ -229,8 +314,16 @@
             <option value="2026-11">Noviembre 2026</option>
             <option value="2026-10">Octubre 2026</option>
             <option value="2027-01">Enero 2027</option>
+            <option value="2027-02">Febrero 2027</option>
             <option value="ALL">Todos los meses</option>
           </select>
+
+          <!-- Botón Renovar Mes / Gastos Fijos -->
+          <button onclick="renewFixedExpensesForMonth()" title="Generar automáticamente los gastos fijos y cuotas vigentes para el mes seleccionado"
+            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 text-xs font-semibold transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span class="hidden md:inline">Renovar Fijos</span>
+          </button>
 
           <!-- Botón Sueldos -->
           <button onclick="openIncomeModal()" title="Configurar Sueldos / Ingresos"
@@ -239,11 +332,18 @@
             <span class="hidden sm:inline">Sueldos</span>
           </button>
 
-          <!-- Usuario Activo -->
-          <div class="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/60 border border-slate-700/60">
-            <span id="user-dot" class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-            <span id="active-user-badge" class="text-xs font-semibold text-slate-200">Fabri</span>
-          </div>
+          <!-- Toggle Gráficos / Proyección -->
+          <button onclick="toggleAnalyticsPanel()" title="Ver gráficos y proyección de cuotas"
+            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-xs font-semibold transition">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            <span class="hidden lg:inline">Analítica</span>
+          </button>
+
+          <!-- Enviar por WhatsApp a Cele/Fabri -->
+          <button onclick="shareViaWhatsApp()" title="Enviar link sincronizado por WhatsApp"
+            class="p-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition">
+            <i data-lucide="share-2" class="w-4 h-4"></i>
+          </button>
 
           <!-- Importar JSON -->
           <label title="Importar respaldo JSON"
@@ -253,7 +353,7 @@
           </label>
 
           <!-- Exportar JSON -->
-          <button onclick="exportData()" title="Exportar respaldo JSON para compartir"
+          <button onclick="exportData()" title="Exportar respaldo JSON"
             class="p-2 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition">
             <i data-lucide="download" class="w-4 h-4"></i>
           </button>
@@ -270,7 +370,20 @@
     <!-- Contenido Principal -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-      <!-- KPIs Cards (5 columnas en desktop) -->
+      <!-- Banner de Vencimientos Próximos (si existen) -->
+      <div id="due-alert-banner" class="hidden glass border-amber-500/40 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0">
+            <i data-lucide="bell-ring" class="w-4 h-4"></i>
+          </div>
+          <p id="due-alert-text" class="text-xs text-amber-200 font-medium"></p>
+        </div>
+        <button onclick="document.getElementById('filter-status').value='Pendiente'; renderAll();" class="text-xs font-semibold text-amber-300 hover:underline shrink-0">
+          Ver pendientes
+        </button>
+      </div>
+
+      <!-- KPIs Cards -->
       <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         
         <!-- Ingresos / Sueldos -->
@@ -348,6 +461,31 @@
         </div>
       </section>
 
+      <!-- Sección Analítica y Proyección de Cuotas (Colapsable) -->
+      <section id="analytics-panel" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 glass rounded-2xl p-5">
+          <h3 class="font-bold text-sm text-white mb-3 flex items-center gap-2">
+            <i data-lucide="pie-chart" class="w-4 h-4 text-cyan-400"></i>
+            <span>Distribución por Categoría</span>
+          </h3>
+          <div class="h-56 flex items-center justify-center">
+            <canvas id="category-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 glass rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="font-bold text-sm text-white mb-1 flex items-center gap-2">
+              <i data-lucide="calendar-range" class="w-4 h-4 text-indigo-400"></i>
+              <span>Mapa de Liberación de Cuotas</span>
+            </h3>
+            <p class="text-xs text-slate-400 mb-4">Cuotas activas registradas y cuánto se libera cuando terminan:</p>
+            <div id="installments-roadmap" class="space-y-2.5 max-h-48 overflow-y-auto pr-1">
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- Grid Principal -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
@@ -380,7 +518,7 @@
                     class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
                 </div>
                 <div>
-                  <label class="block text-xs font-medium text-slate-400 mb-1">Fecha</label>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Fecha / Vencimiento</label>
                   <input type="date" id="exp-date" required
                     class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-cyan-500" />
                 </div>
@@ -414,7 +552,7 @@
               <!-- Cuotas y Estado -->
               <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-xs font-medium text-slate-400 mb-1">Cuota (Opcional)</label>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Cuota (Ej: 3/6)</label>
                   <input type="text" id="exp-installment" placeholder="Ej: 3/6 o Única"
                     class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
                 </div>
@@ -438,13 +576,22 @@
                 </div>
               </div>
 
+              <!-- Checkbox Gasto Fijo Recurrente -->
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-indigo-500/40 transition">
+                <input type="checkbox" id="exp-recurring" class="w-4 h-4 rounded accent-indigo-500" />
+                <div>
+                  <span class="text-xs font-semibold text-slate-200 block">Gasto Fijo / Renovable mes a mes</span>
+                  <span class="text-[10px] text-slate-400">Se incluye automáticamente al tocar "Renovar Fijos"</span>
+                </div>
+              </label>
+
               <div>
                 <label class="block text-xs font-medium text-slate-400 mb-1">Nota / N° Comprobante</label>
                 <input type="text" id="exp-note" placeholder="Ej: Transferencia MP #99412"
                   class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
               </div>
 
-              <!-- Adjuntar comprobante (imagen) -->
+              <!-- Adjuntar comprobante -->
               <div>
                 <label class="block text-xs font-medium text-slate-400 mb-1">Captura / Comprobante (Opcional)</label>
                 <input type="file" id="exp-file" accept="image/*"
@@ -510,12 +657,18 @@
               </table>
             </div>
 
-            <div id="empty-state" class="hidden py-12 px-4 text-center">
-              <div class="w-12 h-12 rounded-2xl bg-slate-800/80 text-slate-500 flex items-center justify-center mx-auto mb-3">
+            <div id="empty-state" class="hidden py-12 px-4 text-center space-y-3">
+              <div class="w-12 h-12 rounded-2xl bg-slate-800/80 text-slate-500 flex items-center justify-center mx-auto">
                 <i data-lucide="inbox" class="w-6 h-6"></i>
               </div>
-              <p class="text-sm font-medium text-slate-300">No hay cuentas cargadas para este mes</p>
-              <p class="text-xs text-slate-500 mt-1">Cambiá el selector de arriba a <b>Noviembre 2026</b> o cargá un pago nuevo.</p>
+              <div>
+                <p class="text-sm font-medium text-slate-300">No hay cuentas cargadas para este mes</p>
+                <p class="text-xs text-slate-500 mt-1">Podés generar automáticamente todos los gastos fijos y cuotas del mes anterior.</p>
+              </div>
+              <button onclick="renewFixedExpensesForMonth()" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold transition inline-flex items-center gap-2">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>Generar Gastos Fijos y Tarjetas de este Mes</span>
+              </button>
             </div>
           </div>
         </section>
@@ -533,7 +686,7 @@
       'cele':  { pass: '1234', displayName: 'Cele',  color: 'bg-pink-400' }
     };
 
-    // ==================== DATOS BASE DEL CHAT (OCTUBRE Y NOVIEMBRE 2026) ====================
+    // ==================== DATOS BASE DEL CHAT ====================
     const SEED_INCOMES = {
       '2026-11': { fabri: 2391000, cele: 727500 },
       '2026-12': { fabri: 2391000, cele: 727500 },
@@ -542,40 +695,42 @@
 
     const SEED_EXPENSES = [
       // Noviembre 2026 (Cierre 26/11)
-      { id: 101, title: 'Tarjeta Visa', amount: 320000, date: '2026-11-26', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Resumen Noviembre', receipt: '' },
-      { id: 102, title: 'Tarjeta Master', amount: 100000, date: '2026-11-26', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Resumen Noviembre', receipt: '' },
-      { id: 103, title: 'Tarjeta Mercado Pago', amount: 10000, date: '2026-11-26', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Resumen Noviembre', receipt: '' },
-      { id: 104, title: 'Mercado Crédito', amount: 181200, date: '2026-11-26', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cuota Noviembre', receipt: '' },
-      { id: 105, title: 'Jerárquicos Salud', amount: 588000, date: '2026-11-26', category: 'Servicios', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cobertura Noviembre', receipt: '' },
-      { id: 106, title: 'Gigared Internet', amount: 50000, date: '2026-11-26', category: 'Servicios', payer: 'Cele', status: 'Pagado', installment: '', note: 'Servicio Internet', receipt: '' },
-      { id: 107, title: 'Escuela / Colegio', amount: 160000, date: '2026-11-26', category: 'Colegio', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cuota escolar Noviembre', receipt: '' },
-      { id: 108, title: 'Préstamo BNA', amount: 254250, date: '2026-11-26', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cuota préstamo Banco Nación', receipt: '' },
-      { id: 109, title: 'Mercado Pago', amount: 421048, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Resumen / Consumos MP', receipt: '' },
-      { id: 110, title: 'Tarjeta Visa', amount: 343000, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Resumen Noviembre', receipt: '' },
-      { id: 111, title: 'Tarjeta Master', amount: 100000, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Resumen Noviembre', receipt: '' },
-      { id: 112, title: 'Visa Santa Fe', amount: 245203, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Resumen Banco Santa Fe', receipt: '' },
-      { id: 113, title: 'Tarjeta Cencosud', amount: 25000, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Resumen Noviembre', receipt: '' },
-      { id: 114, title: 'Jerárquicos Salud', amount: 490715, date: '2026-11-26', category: 'Servicios', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Cuota Noviembre', receipt: '' },
-      { id: 115, title: 'Crédito (Editar monto)', amount: 0, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pendiente', installment: '', note: 'Pendiente completar valor del 26/11', receipt: '' },
-      { id: 116, title: 'EPE Luz (Editar monto)', amount: 0, date: '2026-11-26', category: 'Servicios', payer: 'Fabri', status: 'Pendiente', installment: '', note: 'Pendiente completar valor del 26/11', receipt: '' },
+      { id: 101, title: 'Tarjeta Visa', amount: 320000, date: '2026-11-26', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', recurring: true, note: 'Resumen Noviembre', receipt: '', subItems: [] },
+      { id: 102, title: 'Tarjeta Master', amount: 100000, date: '2026-11-26', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', recurring: true, note: 'Resumen Noviembre', receipt: '', subItems: [] },
+      { id: 103, title: 'Tarjeta Mercado Pago', amount: 10000, date: '2026-11-26', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', recurring: true, note: 'Resumen Noviembre', receipt: '', subItems: [] },
+      { id: 104, title: 'Mercado Crédito', amount: 181200, date: '2026-11-26', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', recurring: true, note: 'Cuota Noviembre', receipt: '', subItems: [] },
+      { id: 105, title: 'Jerárquicos Salud', amount: 588000, date: '2026-11-26', category: 'Servicios', payer: 'Cele', status: 'Pagado', installment: '', recurring: true, note: 'Cobertura Noviembre', receipt: '', subItems: [] },
+      { id: 106, title: 'Gigared Internet', amount: 50000, date: '2026-11-26', category: 'Servicios', payer: 'Cele', status: 'Pagado', installment: '', recurring: true, note: 'Servicio Internet', receipt: '', subItems: [] },
+      { id: 107, title: 'Escuela / Colegio', amount: 160000, date: '2026-11-26', category: 'Colegio', payer: 'Cele', status: 'Pagado', installment: '', recurring: true, note: 'Cuota escolar Noviembre', receipt: '', subItems: [] },
+      { id: 108, title: 'Préstamo BNA', amount: 254250, date: '2026-11-26', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', recurring: true, note: 'Cuota préstamo Banco Nación', receipt: '', subItems: [] },
+      { id: 109, title: 'Mercado Pago', amount: 421048, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', recurring: true, note: 'Resumen / Consumos MP', receipt: '', subItems: [] },
+      { id: 110, title: 'Tarjeta Visa', amount: 343000, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', recurring: true, note: 'Resumen Noviembre', receipt: '', subItems: [] },
+      { id: 111, title: 'Tarjeta Master', amount: 100000, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', recurring: true, note: 'Resumen Noviembre', receipt: '', subItems: [] },
+      { id: 112, title: 'Visa Santa Fe', amount: 245203, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', recurring: true, note: 'Resumen Banco Santa Fe', receipt: '', subItems: [] },
+      { id: 113, title: 'Tarjeta Cencosud', amount: 25000, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', recurring: true, note: 'Resumen Noviembre', receipt: '', subItems: [] },
+      { id: 114, title: 'Jerárquicos Salud', amount: 490715, date: '2026-11-26', category: 'Servicios', payer: 'Fabri', status: 'Pagado', installment: '', recurring: true, note: 'Cuota Noviembre', receipt: '', subItems: [] },
+      { id: 115, title: 'Crédito (Editar monto)', amount: 0, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pendiente', installment: '', recurring: true, note: 'Pendiente completar valor del 26/11', receipt: '', subItems: [] },
+      { id: 116, title: 'EPE Luz (Editar monto)', amount: 0, date: '2026-11-26', category: 'Servicios', payer: 'Fabri', status: 'Pendiente', installment: '', recurring: true, note: 'Pendiente completar valor del 26/11', receipt: '', subItems: [] },
 
       // Octubre 2026 (Cierre 18/10)
-      { id: 201, title: 'Tarjeta Master', amount: 115000, date: '2026-10-18', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
-      { id: 202, title: 'Visa Banco Santa Fe', amount: 264609, date: '2026-10-18', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
-      { id: 203, title: 'Visa BNA', amount: 255586, date: '2026-10-18', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
-      { id: 204, title: 'Tarjeta MP', amount: 150000, date: '2026-10-18', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
-      { id: 205, title: 'Mercado Crédito', amount: 42000, date: '2026-10-18', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
-      { id: 206, title: 'Tarjeta Visa', amount: 318000, date: '2026-10-18', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
-      { id: 207, title: 'Tarjeta Master', amount: 133335, date: '2026-10-18', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
-      { id: 208, title: 'Tarjeta Naranja', amount: 10000, date: '2026-10-18', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
-      { id: 209, title: 'Tarjeta MP', amount: 9000, date: '2026-10-18', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
-      { id: 210, title: 'Mercado Crédito', amount: 181500, date: '2026-10-18', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' }
+      { id: 201, title: 'Tarjeta Master', amount: 115000, date: '2026-10-18', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', recurring: true, note: 'Cierre Octubre', receipt: '', subItems: [] },
+      { id: 202, title: 'Visa Banco Santa Fe', amount: 264609, date: '2026-10-18', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', recurring: true, note: 'Cierre Octubre', receipt: '', subItems: [] },
+      { id: 203, title: 'Visa BNA', amount: 255586, date: '2026-10-18', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', recurring: true, note: 'Cierre Octubre', receipt: '', subItems: [] },
+      { id: 204, title: 'Tarjeta MP', amount: 150000, date: '2026-10-18', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', recurring: true, note: 'Cierre Octubre', receipt: '', subItems: [] },
+      { id: 205, title: 'Mercado Crédito', amount: 42000, date: '2026-10-18', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', recurring: true, note: 'Cierre Octubre', receipt: '', subItems: [] },
+      { id: 206, title: 'Tarjeta Visa', amount: 318000, date: '2026-10-18', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', recurring: true, note: 'Cierre Octubre', receipt: '', subItems: [] },
+      { id: 207, title: 'Tarjeta Master', amount: 133335, date: '2026-10-18', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', recurring: true, note: 'Cierre Octubre', receipt: '', subItems: [] },
+      { id: 208, title: 'Tarjeta Naranja', amount: 10000, date: '2026-10-18', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', recurring: true, note: 'Cierre Octubre', receipt: '', subItems: [] },
+      { id: 209, title: 'Tarjeta MP', amount: 9000, date: '2026-10-18', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', recurring: true, note: 'Cierre Octubre', receipt: '', subItems: [] },
+      { id: 210, title: 'Mercado Crédito', amount: 181500, date: '2026-10-18', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', recurring: true, note: 'Cierre Octubre', receipt: '', subItems: [] }
     ];
 
     // Estado persistente
-    let expenses = JSON.parse(localStorage.getItem('fc_cuentas_v2')) || SEED_EXPENSES;
-    let incomes = JSON.parse(localStorage.getItem('fc_ingresos_v2')) || SEED_INCOMES;
+    let expenses = JSON.parse(localStorage.getItem('fc_cuentas_v3')) || JSON.parse(localStorage.getItem('fc_cuentas_v2')) || SEED_EXPENSES;
+    let incomes = JSON.parse(localStorage.getItem('fc_ingresos_v3')) || JSON.parse(localStorage.getItem('fc_ingresos_v2')) || SEED_INCOMES;
     let saveBadgeTimer = null;
+    let activeCardExpenseId = null;
+    let categoryChartInstance = null;
 
     // DOM Elements
     const loginScreen = document.getElementById('login-screen');
@@ -586,12 +741,42 @@
     const expensesList = document.getElementById('expenses-list');
     const emptyState = document.getElementById('empty-state');
 
-    // Fecha por defecto: hoy, y filtro inicial en Noviembre 2026
     const today = new Date().toISOString().slice(0, 10);
     document.getElementById('exp-date').value = today;
     document.getElementById('filter-month').value = '2026-11';
 
-    // Feedback visual de autoguardado en tiempo real
+    // ==================== IMPORTAR DESDE LINK COMPARTIDO (HASH) ====================
+    function checkSharedLinkImport() {
+      if (window.location.hash && window.location.hash.startsWith('#sync=')) {
+        try {
+          const encoded = window.location.hash.replace('#sync=', '');
+          const decoded = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+          if (decoded.expenses && decoded.incomes) {
+            if (confirm('📲 Recibiste una actualización de cuentas compartida. ¿Querés cargar estos datos en tu panel?')) {
+              expenses = decoded.expenses;
+              incomes = decoded.incomes;
+              saveAll('Datos sincronizados');
+            }
+          }
+        } catch (e) {
+          console.error('Error leyendo enlace de sincronización:', e);
+        }
+        history.replaceState(null, null, ' ');
+      }
+    }
+
+    function shareViaWhatsApp() {
+      // Excluir imágenes pesadas del enlace rápido para que entre en la URL de WhatsApp
+      const lightExpenses = expenses.map(e => ({ ...e, receipt: '' }));
+      const payload = JSON.stringify({ expenses: lightExpenses, incomes });
+      const b64 = btoa(unescape(encodeURIComponent(payload)));
+      const shareUrl = `${window.location.origin}${window.location.pathname}#sync=${b64}`;
+      const text = encodeURIComponent(`Hola amor, te paso las cuentas actualizadas del hogar:
+${shareUrl}`);
+      window.open(`https://wa.me/?text=${text}`, '_blank');
+    }
+
+    // ==================== AUTOGUARDADO ====================
     function triggerAutosaveBadge(msg = 'Guardado ahora') {
       const badge = document.getElementById('autosave-indicator');
       const text = document.getElementById('autosave-text');
@@ -608,29 +793,29 @@
     }
 
     function saveAll(msg = 'Guardado ahora') {
-      localStorage.setItem('fc_cuentas_v2', JSON.stringify(expenses));
-      localStorage.setItem('fc_ingresos_v2', JSON.stringify(incomes));
+      localStorage.setItem('fc_cuentas_v3', JSON.stringify(expenses));
+      localStorage.setItem('fc_ingresos_v3', JSON.stringify(incomes));
       triggerAutosaveBadge(msg);
       renderAll();
     }
 
     function resetToSeedData() {
       if (confirm('¿Restaurar los datos base de Octubre y Noviembre 2026? Se reemplazarán los cambios actuales.')) {
-        expenses = [...SEED_EXPENSES];
-        incomes = { ...SEED_INCOMES };
+        expenses = JSON.parse(JSON.stringify(SEED_EXPENSES));
+        incomes = JSON.parse(JSON.stringify(SEED_INCOMES));
         saveAll('Base restaurada');
       }
     }
 
-    // Auth
+    // ==================== AUTH ====================
     function checkAuth() {
       const sessionUser = localStorage.getItem('cuentas_user_persistent');
       if (sessionUser && USERS[sessionUser]) {
         loginScreen.classList.add('hidden');
         appScreen.classList.remove('hidden');
         document.getElementById('active-user-badge').textContent = USERS[sessionUser].displayName;
-        document.getElementById('user-dot').className = `w-2 h-2 rounded-full ${USERS[sessionUser].color} animate-pulse`;
         document.getElementById('exp-payer').value = USERS[sessionUser].displayName;
+        checkSharedLinkImport();
         renderAll();
       } else {
         loginScreen.classList.remove('hidden');
@@ -655,6 +840,370 @@
     function logout() {
       localStorage.removeItem('cuentas_user_persistent');
       checkAuth();
+    }
+
+    // ==================== RENOVACIÓN AUTOMÁTICA DE GASTOS FIJOS Y CUOTAS ====================
+    function advanceInstallmentStr(inst) {
+      if (!inst) return { next: '', finished: false };
+      const match = inst.trim().match(/^(\d+)\s*\/\s*(\d+)$/);
+      if (!match) return { next: inst, finished: false };
+      const curr = parseInt(match[1], 10);
+      const tot = parseInt(match[2], 10);
+      if (curr >= tot) return { next: inst, finished: true };
+      return { next: `${curr + 1}/${tot}`, finished: false };
+    }
+
+    function renewFixedExpensesForMonth() {
+      const targetMonth = document.getElementById('filter-month').value;
+      if (targetMonth === 'ALL') {
+        alert('Seleccioná primero un mes específico arriba (ej. Diciembre 2026 o Enero 2027) para generar sus gastos fijos.');
+        return;
+      }
+
+      // Calcular mes anterior
+      const [y, m] = targetMonth.split('-').map(Number);
+      const prevDateObj = new Date(y, m - 2, 1);
+      const prevMonth = `${prevDateObj.getFullYear()}-${String(prevDateObj.getMonth() + 1).padStart(2, '0')}`;
+
+      const prevFixed = expenses.filter(e => e.date.startsWith(prevMonth) && (e.recurring || (e.installment && e.installment.includes('/'))));
+      if (prevFixed.length === 0) {
+        alert(`No se encontraron gastos fijos o cuotas recurrentes en ${prevMonth} para renovar.`);
+        return;
+      }
+
+      let createdCount = 0;
+      let finishedCount = 0;
+
+      prevFixed.forEach((item, idx) => {
+        // Evitar duplicados si ya existe en el mes destino
+        const alreadyExists = expenses.some(e =>
+          e.date.startsWith(targetMonth) &&
+          e.title.toLowerCase() === item.title.toLowerCase() &&
+          e.payer === item.payer
+        );
+        if (alreadyExists) return;
+
+        // Verificar si era la última cuota
+        const instStatus = advanceInstallmentStr(item.installment);
+        if (instStatus.finished) {
+          finishedCount++;
+          return;
+        }
+
+        // Mantener mismo día del mes si es válido
+        const dayPart = item.date.split('-')[2] || '10';
+        const newDate = `${targetMonth}-${dayPart}`;
+
+        // Avanzar cuotas también en los subItems de tarjeta si tenía
+        const nextSubItems = (item.subItems || []).map(sub => {
+          const subInst = advanceInstallmentStr(sub.installment);
+          if (subInst.finished) return null;
+          return {
+            ...sub,
+            id: Date.now() + Math.random(),
+            installment: subInst.next,
+            isNew: false
+          };
+        }).filter(Boolean);
+
+        expenses.unshift({
+          ...item,
+          id: Date.now() + idx + 1,
+          date: newDate,
+          installment: instStatus.next,
+          status: 'Pendiente',
+          receipt: '',
+          subItems: nextSubItems
+        });
+        createdCount++;
+      });
+
+      if (createdCount > 0) {
+        saveAll(`+${createdCount} fijos renovados`);
+        alert(`✅ Se generaron ${createdCount} cuentas fijos/cuotas para ${targetMonth} en estado Pendiente.${finishedCount > 0 ? `
+🎉 Además, ${finishedCount} cuota(s) finalizaron y ya no se cobran.` : ''}`);
+      } else {
+        alert('Todas las cuentas fijas del mes anterior ya estaban cargadas en este período o finalizaron sus cuotas.');
+      }
+    }
+
+    // ==================== RESÚMENES DE TARJETA & DETECTOR DE CONCEPTOS NUEVOS ====================
+    function openCardModal(expenseId) {
+      activeCardExpenseId = expenseId;
+      const item = expenses.find(i => i.id === expenseId);
+      if (!item) return;
+
+      document.getElementById('card-modal-title').textContent = `Resumen: ${item.title} (${item.payer})`;
+      document.getElementById('card-modal-sub').textContent = `Período ${item.date.slice(0, 7)} • Total cargado: ${formatMoney(item.amount)}`;
+      document.getElementById('card-raw-paste').value = '';
+      renderCardSubItems();
+      document.getElementById('card-modal').classList.remove('hidden');
+    }
+
+    function closeCardModal() {
+      activeCardExpenseId = null;
+      document.getElementById('card-modal').classList.add('hidden');
+      renderAll();
+    }
+
+    function getPreviousMonthCardConcepts(currentExpense) {
+      const [y, m] = currentExpense.date.slice(0, 7).split('-').map(Number);
+      const prevDateObj = new Date(y, m - 2, 1);
+      const prevMonth = `${prevDateObj.getFullYear()}-${String(prevDateObj.getMonth() + 1).padStart(2, '0')}`;
+
+      const prevCard = expenses.find(e =>
+        e.date.startsWith(prevMonth) &&
+        e.payer === currentExpense.payer &&
+        e.title.toLowerCase().includes(currentExpense.title.toLowerCase().replace('tarjeta ', '').trim())
+      );
+
+      if (!prevCard || !prevCard.subItems) return [];
+      return prevCard.subItems.map(s => s.desc.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12));
+    }
+
+    function parseCardStatement() {
+      const raw = document.getElementById('card-raw-paste').value.trim();
+      if (!raw) return;
+
+      const currentExpense = expenses.find(i => i.id === activeCardExpenseId);
+      if (!currentExpense) return;
+
+      const prevKeys = getPreviousMonthCardConcepts(currentExpense);
+      const lines = raw.split('
+').map(l => l.trim()).filter(Boolean);
+      const parsedItems = [];
+
+      lines.forEach((line, idx) => {
+        // Buscar monto al final de la línea (soporta 45.000,50 o 45000.50 o 45000)
+        const amtMatch = line.match(/(-?\$?\s*\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?|-?\d+(?:[.,]\d{1,2})?)\s*$/);
+        if (!amtMatch) return;
+
+        let rawNum = amtMatch[1].replace('$', '').trim();
+        // Normalizar formato argentino (1.234,56 -> 1234.56)
+        if (rawNum.includes(',') && rawNum.includes('.')) {
+          rawNum = rawNum.replace(/\./g, '').replace(',', '.');
+        } else if (rawNum.includes(',')) {
+          rawNum = rawNum.replace(',', '.');
+        } else if ((rawNum.match(/\./g) || []).length >= 1) {
+          const parts = rawNum.split('.');
+          if (parts[parts.length - 1].length === 3) {
+            rawNum = rawNum.replace(/\./g, '');
+          }
+        }
+
+        const amount = parseFloat(rawNum);
+        if (isNaN(amount) || amount === 0) return;
+
+        let descPart = line.slice(0, amtMatch.index).trim();
+        // Detectar cuota tipo 03/06 o 3/6 o C.03/06
+        let inst = '';
+        const instMatch = descPart.match(/(?:C\.?\s*)?(\d{1,2}\s*\/\s*\d{1,2})/i);
+        if (instMatch) {
+          inst = instMatch[1].replace(/\s+/g, '');
+        }
+
+        // Limpiar fecha inicial si viene tipo 14/11/26
+        descPart = descPart.replace(/^\d{2}\/\d{2}(?:\/\d{2,4})?\s+/, '').trim();
+        if (!descPart) descPart = 'Consumo tarjeta';
+
+        const normKey = descPart.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
+        const isNewConcept = prevKeys.length > 0 ? !prevKeys.some(pk => pk && (normKey.includes(pk) || pk.includes(normKey))) : true;
+
+        parsedItems.push({
+          id: Date.now() + idx,
+          desc: descPart,
+          installment: inst,
+          amount: Math.round(amount),
+          isNew: isNewConcept
+        });
+      });
+
+      if (parsedItems.length === 0) {
+        alert('No se pudieron detectar montos al final de las líneas pegadas. Asegurate de que cada línea termine con el importe.');
+        return;
+      }
+
+      currentExpense.subItems = [...(currentExpense.subItems || []), ...parsedItems];
+      document.getElementById('card-raw-paste').value = '';
+      saveAll('Resumen analizado');
+      renderCardSubItems();
+    }
+
+    function addManualCardItem() {
+      const desc = document.getElementById('subitem-desc').value.trim();
+      const inst = document.getElementById('subitem-inst').value.trim();
+      const amt = parseFloat(document.getElementById('subitem-amt').value) || 0;
+      if (!desc || amt === 0) return;
+
+      const currentExpense = expenses.find(i => i.id === activeCardExpenseId);
+      if (!currentExpense) return;
+
+      const prevKeys = getPreviousMonthCardConcepts(currentExpense);
+      const normKey = desc.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
+      const isNewConcept = prevKeys.length > 0 ? !prevKeys.includes(normKey) : false;
+
+      currentExpense.subItems = currentExpense.subItems || [];
+      currentExpense.subItems.push({
+        id: Date.now(),
+        desc,
+        installment: inst,
+        amount: amt,
+        isNew: isNewConcept
+      });
+
+      document.getElementById('subitem-desc').value = '';
+      document.getElementById('subitem-inst').value = '';
+      document.getElementById('subitem-amt').value = '';
+      saveAll('Consumo agregado');
+      renderCardSubItems();
+    }
+
+    function removeCardSubItem(subId) {
+      const currentExpense = expenses.find(i => i.id === activeCardExpenseId);
+      if (!currentExpense) return;
+      currentExpense.subItems = (currentExpense.subItems || []).filter(s => s.id !== subId);
+      saveAll('Consumo quitado');
+      renderCardSubItems();
+    }
+
+    function syncCardTotalFromItems() {
+      const currentExpense = expenses.find(i => i.id === activeCardExpenseId);
+      if (!currentExpense) return;
+      const sum = (currentExpense.subItems || []).reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
+      currentExpense.amount = sum;
+      document.getElementById('card-modal-sub').textContent = `Período ${currentExpense.date.slice(0, 7)} • Total cargado: ${formatMoney(currentExpense.amount)}`;
+      saveAll('Total tarjeta actualizado');
+    }
+
+    function renderCardSubItems() {
+      const currentExpense = expenses.find(i => i.id === activeCardExpenseId);
+      const listEl = document.getElementById('card-subitems-list');
+      if (!currentExpense || !listEl) return;
+
+      const items = currentExpense.subItems || [];
+      let sum = 0;
+      let newCount = 0;
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">Aún no cargaste el detalle de consumos de esta tarjeta.</td></tr>`;
+      } else {
+        listEl.innerHTML = '';
+        items.forEach(s => {
+          sum += Number(s.amount) || 0;
+          if (s.isNew) newCount++;
+          const tr = document.createElement('tr');
+          tr.className = s.isNew ? 'bg-amber-500/10' : 'hover:bg-slate-800/40';
+          tr.innerHTML = `
+            <td class="py-2.5 px-3 font-medium text-slate-200">${s.desc}</td>
+            <td class="py-2.5 px-2 font-mono text-indigo-300">${s.installment || '-'}</td>
+            <td class="py-2.5 px-2">
+              ${s.isNew
+                ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold">🆕 Nuevo</span>'
+                : '<span class="text-slate-500 text-[10px]">Habitual</span>'}
+            </td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold text-white">${formatMoney(s.amount)}</td>
+            <td class="py-2.5 px-2 text-center">
+              <button onclick="removeCardSubItem(${s.id})" class="text-slate-500 hover:text-rose-400">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+          `;
+          listEl.appendChild(tr);
+        });
+      }
+
+      document.getElementById('card-items-sum').textContent = formatMoney(sum);
+      document.getElementById('card-new-count').textContent = newCount;
+      lucide.createIcons();
+    }
+
+    // ==================== ANALÍTICA Y PROYECCIÓN DE CUOTAS ====================
+    function toggleAnalyticsPanel() {
+      const panel = document.getElementById('analytics-panel');
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) {
+        renderAnalytics();
+      }
+    }
+
+    function renderAnalytics() {
+      const selectedMonth = document.getElementById('filter-month').value;
+      const monthItems = selectedMonth !== 'ALL'
+        ? expenses.filter(i => i.date.startsWith(selectedMonth))
+        : expenses;
+
+      // Agrupar por categoría
+      const catTotals = {};
+      monthItems.forEach(i => {
+        catTotals[i.category] = (catTotals[i.category] || 0) + (Number(i.amount) || 0);
+      });
+
+      const ctx = document.getElementById('category-chart');
+      if (ctx) {
+        if (categoryChartInstance) categoryChartInstance.destroy();
+        categoryChartInstance = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: Object.keys(catTotals),
+            datasets: [{
+              data: Object.values(catTotals),
+              backgroundColor: ['#06b6d4', '#ec4899', '#6366f1', '#10b981', '#f59e0b', '#3b82f6', '#8b5cf6'],
+              borderColor: '#0f172a',
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'right',
+                labels: { color: '#cbd5e1', font: { size: 11, family: 'Plus Jakarta Sans' } }
+              }
+            }
+          }
+        });
+      }
+
+      // Mapa de cuotas activas (tanto en cuentas principales como en subItems de tarjetas)
+      const roadmapEl = document.getElementById('installments-roadmap');
+      const activeInstallments = [];
+
+      monthItems.forEach(item => {
+        if (item.installment && item.installment.includes('/')) {
+          activeInstallments.push({ title: `${item.title} (${item.payer})`, inst: item.installment, amount: item.amount });
+        }
+        (item.subItems || []).forEach(sub => {
+          if (sub.installment && sub.installment.includes('/')) {
+            activeInstallments.push({ title: `${sub.desc} [${item.title}]`, inst: sub.installment, amount: sub.amount });
+          }
+        });
+      });
+
+      if (activeInstallments.length === 0) {
+        roadmapEl.innerHTML = `<p class="text-xs text-slate-500 italic">No hay compras con formato de cuota (ej. 3/6) cargadas en este mes.</p>`;
+      } else {
+        roadmapEl.innerHTML = activeInstallments.map(ai => {
+          const [c, t] = ai.inst.split('/').map(Number);
+          const remaining = Math.max(0, t - c);
+          const pct = Math.min(100, Math.round((c / t) * 100));
+          return `
+            <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 text-xs">
+              <div class="flex justify-between items-center mb-1">
+                <span class="font-semibold text-slate-200">${ai.title}</span>
+                <span class="font-mono text-cyan-300 font-bold">${formatMoney(ai.amount)}/mes</span>
+              </div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
+                <span>Cuota ${ai.inst}</span>
+                <span>${remaining === 0 ? '🎉 ¡Última cuota!' : `Quedan ${remaining} cuota(s)`}</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div class="bg-gradient-to-r from-cyan-400 to-indigo-500 h-full" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
     }
 
     // ==================== AUTOGUARDADO DE SUELDOS ====================
@@ -709,10 +1258,10 @@
       });
     }
 
-    // ==================== AUTOGUARDADO EN TIEMPO REAL AL EDITAR ====================
+    // ==================== AUTOGUARDADO AL EDITAR ====================
     async function syncLiveEdit() {
       const editId = document.getElementById('edit-id').value;
-      if (!editId) return; // Si es registro nuevo, espera a que se agregue a la lista
+      if (!editId) return;
 
       const title = document.getElementById('exp-title').value.trim();
       const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
@@ -720,6 +1269,7 @@
       const category = document.getElementById('exp-category').value;
       const payer = document.getElementById('exp-payer').value;
       const installment = document.getElementById('exp-installment').value.trim();
+      const recurring = document.getElementById('exp-recurring').checked;
       const status = document.querySelector('input[name="exp-status"]:checked').value;
       const note = document.getElementById('exp-note').value.trim();
       const fileInput = document.getElementById('exp-file');
@@ -735,6 +1285,7 @@
             category,
             payer,
             installment,
+            recurring,
             status,
             note,
             receipt: newReceipt !== null ? newReceipt : item.receipt
@@ -746,8 +1297,7 @@
       saveAll('Cambio autoguardado');
     }
 
-    // Escuchar cada tecla o cambio en el formulario para autoguardar si está editando
-    ['exp-title', 'exp-amount', 'exp-date', 'exp-category', 'exp-payer', 'exp-installment', 'exp-note', 'exp-file'].forEach(id => {
+    ['exp-title', 'exp-amount', 'exp-date', 'exp-category', 'exp-payer', 'exp-installment', 'exp-recurring', 'exp-note', 'exp-file'].forEach(id => {
       const el = document.getElementById(id);
       el.addEventListener('input', syncLiveEdit);
       el.addEventListener('change', syncLiveEdit);
@@ -756,7 +1306,6 @@
       radio.addEventListener('change', syncLiveEdit);
     });
 
-    // Submit del formulario (para crear nuevo registro o finalizar edición)
     expenseForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const editId = document.getElementById('edit-id').value;
@@ -773,6 +1322,7 @@
       const category = document.getElementById('exp-category').value;
       const payer = document.getElementById('exp-payer').value;
       const installment = document.getElementById('exp-installment').value.trim();
+      const recurring = document.getElementById('exp-recurring').checked;
       const status = document.querySelector('input[name="exp-status"]:checked').value;
       const note = document.getElementById('exp-note').value.trim();
       const fileInput = document.getElementById('exp-file');
@@ -786,9 +1336,11 @@
         category,
         payer,
         installment,
+        recurring,
         status,
         note,
-        receipt: newReceipt
+        receipt: newReceipt,
+        subItems: []
       });
 
       document.getElementById('filter-month').value = date.slice(0, 7);
@@ -796,7 +1348,6 @@
       saveAll('Cuenta agregada');
     });
 
-    // Cargar fila en formulario para editar con autoguardado activo
     function editExpense(id) {
       const item = expenses.find(i => i.id === id);
       if (!item) return;
@@ -807,6 +1358,7 @@
       document.getElementById('exp-category').value = item.category;
       document.getElementById('exp-payer').value = item.payer;
       document.getElementById('exp-installment').value = item.installment || '';
+      document.getElementById('exp-recurring').checked = !!item.recurring;
       document.getElementById('exp-note').value = item.note || '';
       document.querySelector(`input[name="exp-status"][value="${item.status}"]`).checked = true;
 
@@ -822,6 +1374,7 @@
       document.getElementById('exp-title').value = '';
       document.getElementById('exp-amount').value = '';
       document.getElementById('exp-installment').value = '';
+      document.getElementById('exp-recurring').checked = false;
       document.getElementById('exp-note').value = '';
       document.getElementById('exp-file').value = '';
       document.getElementById('form-title').textContent = 'Nueva Cuenta / Pago';
@@ -830,14 +1383,12 @@
       renderAll();
     }
 
-    // Edición rápida de monto directo en la tabla (autoguarda al cambiar)
     function inlineUpdateAmount(id, val) {
       const num = parseFloat(val) || 0;
       expenses = expenses.map(item => item.id === id ? { ...item, amount: num } : item);
       saveAll('Monto actualizado');
     }
 
-    // Duplicar cuenta / cuota para el mes siguiente
     function cloneNextMonth(id) {
       const item = expenses.find(i => i.id === id);
       if (!item) return;
@@ -846,19 +1397,12 @@
       d.setMonth(d.getMonth() + 1);
       const nextDate = d.toISOString().slice(0, 10);
 
-      let nextInst = item.installment || '';
-      const match = nextInst.match(/^(\d+)\s*\/\s*(\d+)$/);
-      if (match) {
-        const curr = parseInt(match[1], 10);
-        const tot = parseInt(match[2], 10);
-        if (curr < tot) nextInst = `${curr + 1}/${tot}`;
-      }
-
+      const instStatus = advanceInstallmentStr(item.installment);
       const cloned = {
         ...item,
         id: Date.now(),
         date: nextDate,
-        installment: nextInst,
+        installment: instStatus.finished ? item.installment : instStatus.next,
         status: 'Pendiente',
         receipt: ''
       };
@@ -910,6 +1454,21 @@
       const monthItems = selectedMonth !== 'ALL'
         ? expenses.filter(i => i.date.startsWith(selectedMonth))
         : expenses;
+
+      // Alerta de vencimientos pendientes próximos (7 días)
+      const dueBanner = document.getElementById('due-alert-banner');
+      const nowDate = new Date();
+      const upcomingDue = expenses.filter(i => {
+        if (i.status !== 'Pendiente') return false;
+        const diffDays = (new Date(i.date + 'T12:00:00') - nowDate) / (1000 * 60 * 60 * 24);
+        return diffDays >= -5 && diffDays <= 7;
+      });
+      if (upcomingDue.length > 0) {
+        dueBanner.classList.remove('hidden');
+        document.getElementById('due-alert-text').textContent = `Atención: Hay ${upcomingDue.length} cuenta(s) pendiente(s) próxima(s) a vencer o vencidas (${upcomingDue.map(u => u.title).slice(0, 3).join(', ')}).`;
+      } else {
+        dueBanner.classList.add('hidden');
+      }
 
       const periodInc = selectedMonth !== 'ALL'
         ? (incomes[selectedMonth] || { fabri: 0, cele: 0 })
@@ -978,6 +1537,10 @@
         filtered.forEach(item => {
           const isPaid = item.status === 'Pagado';
           const isBeingEdited = item.id === activeEditId;
+          const isCard = item.category === 'Tarjetas';
+          const subCount = (item.subItems || []).length;
+          const newSubCount = (item.subItems || []).filter(s => s.isNew).length;
+
           const payerBadge = item.payer === 'Fabri'
             ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
             : 'bg-pink-500/15 text-pink-300 border-pink-500/30';
@@ -993,9 +1556,12 @@
 
           tr.innerHTML = `
             <td class="py-3.5 px-4">
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <span class="font-semibold text-slate-100">${item.title}</span>
+                ${item.recurring ? `<span title="Gasto fijo renovable" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">🔁 Fijo</span>` : ''}
                 ${item.installment ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Cuota ${item.installment}</span>` : ''}
+                ${isCard ? `<button onclick="openCardModal(${item.id})" title="Analizar resumen de tarjeta y detectar nuevos consumos" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition inline-flex items-center gap-1"><i data-lucide="list-checks" class="w-3 h-3"></i> Resumen ${subCount > 0 ? `(${subCount})` : ''}</button>` : ''}
+                ${newSubCount > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">🆕 ${newSubCount} nuevo(s)</span>` : ''}
                 ${item.receipt ? `<button onclick="viewReceipt(${item.id})" title="Ver comprobante" class="text-cyan-400 hover:text-cyan-300"><i data-lucide="image" class="w-4 h-4"></i></button>` : ''}
               </div>
               <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 mt-0.5">
@@ -1046,9 +1612,12 @@
         });
         lucide.createIcons();
       }
+
+      if (!document.getElementById('analytics-panel').classList.contains('hidden')) {
+        renderAnalytics();
+      }
     }
 
-    // Exportar e Importar Backup JSON
     function exportData() {
       const payload = { expenses, incomes };
       const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
