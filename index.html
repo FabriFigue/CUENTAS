@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Supabase JS SDK v2 -->
+  <!-- Supabase JS SDK v2 (Opcional) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
@@ -44,7 +44,7 @@
     }
 
     .glass {
-      background: rgba(15, 23, 42, 0.70);
+      background: rgba(15, 23, 42, 0.72);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.08);
@@ -115,7 +115,7 @@
         <h1 class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-300 via-white to-pink-300 bg-clip-text text-transparent">
           Fabri & Cele • Finanzas
         </h1>
-        <p class="text-slate-400 text-sm mt-1">Control de cuentas en tiempo real</p>
+        <p class="text-slate-400 text-sm mt-1">Acceso privado al panel familiar</p>
       </div>
 
       <form id="login-form" class="space-y-5">
@@ -123,7 +123,7 @@
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Usuario</label>
           <div class="relative">
             <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
-            <input type="text" id="login-user" required placeholder="fabri o cele"
+            <input type="text" id="login-user" required placeholder="Ingresá tu usuario" autocomplete="username"
               class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition" />
           </div>
         </div>
@@ -132,13 +132,13 @@
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Contraseña</label>
           <div class="relative">
             <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
-            <input type="password" id="login-pass" required placeholder="••••••••"
+            <input type="password" id="login-pass" required placeholder="••••••••" autocomplete="current-password"
               class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition" />
           </div>
         </div>
 
         <div id="login-error" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg p-2.5 text-center">
-          Usuario o contraseña incorrectos. Probá con <b>fabri</b> / <b>1234</b> o <b>cele</b> / <b>1234</b>.
+          Usuario o contraseña incorrectos.
         </div>
 
         <button type="submit" class="snake-btn w-full cursor-pointer">
@@ -148,47 +148,55 @@
           </div>
         </button>
       </form>
-
-      <div class="mt-6 pt-5 border-t border-slate-800/80 text-center">
-        <p class="text-[11px] text-slate-500">
-          Acceso: <span class="text-cyan-300 font-mono">fabri / 1234</span> • <span class="text-pink-300 font-mono">cele / 1234</span>
-        </p>
-      </div>
     </div>
   </div>
 
-  <!-- ==================== MODAL CONFIG SUPABASE ==================== -->
-  <div id="config-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass w-full max-w-lg rounded-2xl p-6 space-y-4">
+  <!-- ==================== MODAL SUELDOS / INGRESOS ==================== -->
+  <div id="income-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass w-full max-w-md rounded-2xl p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div class="flex items-center gap-2">
-          <i data-lucide="database" class="w-5 h-5 text-emerald-400"></i>
-          <h3 class="font-bold text-white">Conexión a Supabase</h3>
+          <i data-lucide="banknote" class="w-5 h-5 text-emerald-400"></i>
+          <h3 class="font-bold text-white">Ingresos / Sueldos del Período</h3>
         </div>
-        <button onclick="closeConfigModal()" class="text-slate-400 hover:text-white">
+        <button onclick="closeIncomeModal()" class="text-slate-400 hover:text-white">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
       <p class="text-xs text-slate-400">
-        Pegá acá la URL y la Anon Key de tu proyecto Supabase (también podés dejarlas fijas directo en el código del <code class="text-cyan-300">index.html</code>).
+        Configurá los ingresos disponibles para el período seleccionado (<span id="income-period-label" class="text-cyan-300 font-mono"></span>) y calculamos cuánto queda libre después de pagar las cuentas.
       </p>
       <div class="space-y-3">
         <div>
-          <label class="block text-xs text-slate-300 mb-1">Project URL</label>
-          <input type="text" id="cfg-url" placeholder="https://xxxxxxxxxxxx.supabase.co"
-            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-500" />
+          <label class="block text-xs text-cyan-300 font-semibold mb-1">Sueldo / Ingreso Fabri ($ ARS)</label>
+          <input type="number" id="inc-fabri" placeholder="2391000"
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-mono text-white focus:outline-none focus:border-cyan-500" />
         </div>
         <div>
-          <label class="block text-xs text-slate-300 mb-1">Anon Public Key</label>
-          <input type="text" id="cfg-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-500" />
+          <label class="block text-xs text-pink-300 font-semibold mb-1">Sueldo / Ingreso Cele ($ ARS)</label>
+          <input type="number" id="inc-cele" placeholder="727500"
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-mono text-white focus:outline-none focus:border-pink-500" />
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeConfigModal()" class="px-4 py-2 rounded-xl text-xs text-slate-300 hover:bg-slate-800">Cancelar</button>
-        <button onclick="saveSupabaseConfig()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
-          Guardar y Conectar
+        <button onclick="closeIncomeModal()" class="px-4 py-2 rounded-xl text-xs text-slate-300 hover:bg-slate-800">Cancelar</button>
+        <button onclick="saveIncomeData()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+          Guardar Ingresos
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL VER COMPROBANTE ==================== -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass w-full max-w-2xl rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 id="receipt-modal-title" class="font-bold text-sm text-white">Comprobante adjunto</h3>
+        <button onclick="closeReceiptModal()" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="receipt-modal-body" class="max-h-[70vh] overflow-auto flex justify-center items-center bg-slate-950/60 rounded-xl p-3">
       </div>
     </div>
   </div>
@@ -198,46 +206,60 @@
     
     <!-- Top Navbar -->
     <header class="glass sticky top-0 z-30 border-b border-slate-800/80">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
         <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-pink-500 flex items-center justify-center shadow-md shadow-cyan-500/20">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-pink-500 flex items-center justify-center shadow-md shadow-cyan-500/20 shrink-0">
             <i data-lucide="layers" class="w-5 h-5 text-white"></i>
           </div>
           <div>
             <div class="flex items-center gap-2">
               <span class="font-bold text-base tracking-tight text-white">Fabri & Cele</span>
-              <span id="db-status-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                Modo Local
+              <span class="hidden sm:inline-block text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                Hogar OS
               </span>
             </div>
-            <p class="text-[11px] text-slate-400 hidden sm:block">Cuentas compartidas • Sincronización en la nube</p>
+            <p class="text-[11px] text-slate-400 hidden md:block">Control de cuentas, tarjetas y cuotas</p>
           </div>
         </div>
 
-        <div class="flex items-center gap-2 sm:gap-3">
-          <!-- Selector de Mes -->
-          <input type="month" id="filter-month"
-            class="bg-slate-900/90 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500" />
+        <div class="flex items-center gap-2">
+          <!-- Selector de Período -->
+          <select id="filter-month"
+            class="bg-slate-900/90 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
+            <option value="2026-12">Diciembre 2026</option>
+            <option value="2026-11">Noviembre 2026</option>
+            <option value="2026-10">Octubre 2026</option>
+            <option value="2027-01">Enero 2027</option>
+            <option value="ALL">Todos los meses</option>
+          </select>
+
+          <!-- Botón Sueldos -->
+          <button onclick="openIncomeModal()" title="Configurar Sueldos / Ingresos"
+            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition">
+            <i data-lucide="banknote" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Sueldos</span>
+          </button>
 
           <!-- Usuario Activo -->
-          <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/60 border border-slate-700/60">
+          <div class="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/60 border border-slate-700/60">
             <span id="user-dot" class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
             <span id="active-user-badge" class="text-xs font-semibold text-slate-200">Fabri</span>
           </div>
 
-          <!-- Config Supabase -->
-          <button onclick="openConfigModal()" title="Configurar Supabase"
-            class="p-2 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-cyan-300 border border-slate-700/60 transition">
-            <i data-lucide="database" class="w-4 h-4"></i>
-          </button>
+          <!-- Importar JSON -->
+          <label title="Importar respaldo JSON"
+            class="p-2 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importData(event)" />
+          </label>
 
-          <!-- Botón Exportar -->
-          <button onclick="exportData()" title="Exportar respaldo JSON"
+          <!-- Exportar JSON -->
+          <button onclick="exportData()" title="Exportar respaldo JSON para compartir"
             class="p-2 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition">
             <i data-lucide="download" class="w-4 h-4"></i>
           </button>
 
-          <!-- Botón Salir -->
+          <!-- Salir -->
           <button onclick="logout()" title="Cerrar sesión"
             class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition">
             <i data-lucide="log-out" class="w-4 h-4"></i>
@@ -249,65 +271,68 @@
     <!-- Contenido Principal -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-      <!-- Alerta si falta configurar Supabase -->
-      <div id="supabase-banner" class="hidden glass border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
-            <i data-lucide="cloud-off" class="w-5 h-5"></i>
+      <!-- KPIs Cards (5 columnas en desktop) -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        
+        <!-- Ingresos / Sueldos -->
+        <div onclick="openIncomeModal()" class="glass glass-hover rounded-2xl p-4 transition cursor-pointer">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Ingresos Período</span>
+            <div class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+            </div>
           </div>
-          <div>
-            <p class="text-xs font-bold text-amber-300">Falta conectar tu proyecto de Supabase</p>
-            <p class="text-[11px] text-slate-400">Hacé clic en el botón para pegar tu URL y Anon Key así se sincroniza entre los celus de Fabri y Cele.</p>
+          <div id="kpi-income" class="text-xl font-extrabold font-mono text-white">$ 0</div>
+          <div class="text-[11px] text-slate-400 mt-1 flex justify-between">
+            <span id="kpi-inc-detail">Clic para editar</span>
           </div>
         </div>
-        <button onclick="openConfigModal()" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 text-xs font-semibold shrink-0 transition">
-          Conectar Ahora
-        </button>
-      </div>
 
-      <!-- KPIs Cards -->
-      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="glass glass-hover rounded-2xl p-5 transition">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total del Período</span>
-            <div class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
+        <!-- Total Cuentas -->
+        <div class="glass glass-hover rounded-2xl p-4 transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Cuentas</span>
+            <div class="w-7 h-7 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
               <i data-lucide="trending-up" class="w-4 h-4"></i>
             </div>
           </div>
-          <div id="kpi-total" class="text-2xl font-extrabold font-mono text-white">$ 0</div>
-          <p id="kpi-count" class="text-xs text-slate-400 mt-1">0 movimientos registrados</p>
+          <div id="kpi-total" class="text-xl font-extrabold font-mono text-cyan-300">$ 0</div>
+          <p id="kpi-count" class="text-[11px] text-slate-400 mt-1">0 movimientos</p>
         </div>
 
-        <div class="glass glass-hover rounded-2xl p-5 transition">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ya Pagado</span>
-            <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
-              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+        <!-- Saldo Libre Estimado -->
+        <div class="glass glass-hover rounded-2xl p-4 transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Saldo Libre</span>
+            <div class="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center">
+              <i data-lucide="piggy-bank" class="w-4 h-4"></i>
             </div>
           </div>
-          <div id="kpi-paid" class="text-2xl font-extrabold font-mono text-emerald-400">$ 0</div>
-          <p class="text-xs text-slate-400 mt-1">Cuentas saldadas</p>
+          <div id="kpi-balance" class="text-xl font-extrabold font-mono text-emerald-400">$ 0</div>
+          <p class="text-[11px] text-slate-400 mt-1">Ingresos menos cuentas</p>
         </div>
 
-        <div class="glass glass-hover rounded-2xl p-5 transition">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Por Pagar</span>
-            <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
+        <!-- Pendiente por Pagar -->
+        <div class="glass glass-hover rounded-2xl p-4 transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Por Pagar</span>
+            <div class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
               <i data-lucide="clock" class="w-4 h-4"></i>
             </div>
           </div>
-          <div id="kpi-pending" class="text-2xl font-extrabold font-mono text-amber-400">$ 0</div>
-          <p class="text-xs text-slate-400 mt-1">Vencimientos pendientes</p>
+          <div id="kpi-pending" class="text-xl font-extrabold font-mono text-amber-400">$ 0</div>
+          <p id="kpi-paid-sub" class="text-[11px] text-slate-400 mt-1">Pagado: $ 0</p>
         </div>
 
-        <div class="glass glass-hover rounded-2xl p-5 transition">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aportes Pagados</span>
-            <div class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+        <!-- Aportes Fabri vs Cele -->
+        <div class="glass glass-hover rounded-2xl p-4 transition">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Cada Uno</span>
+            <div class="w-7 h-7 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
               <i data-lucide="users" class="w-4 h-4"></i>
             </div>
           </div>
-          <div class="space-y-1 text-xs font-mono">
+          <div class="space-y-0.5 text-xs font-mono">
             <div class="flex justify-between">
               <span class="text-cyan-300">Fabri:</span>
               <span id="kpi-fabri" class="font-bold text-white">$ 0</span>
@@ -317,7 +342,7 @@
               <span id="kpi-cele" class="font-bold text-white">$ 0</span>
             </div>
           </div>
-          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2.5 flex">
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2 flex">
             <div id="bar-fabri" class="bg-cyan-400 h-full transition-all duration-500" style="width: 50%"></div>
             <div id="bar-cele" class="bg-pink-400 h-full transition-all duration-500" style="width: 50%"></div>
           </div>
@@ -329,23 +354,30 @@
         
         <!-- Formulario (4 cols) -->
         <section class="lg:col-span-4">
-          <div class="glass rounded-2xl p-5 sticky top-22">
-            <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-800">
-              <i data-lucide="plus-circle" class="w-5 h-5 text-cyan-400"></i>
-              <h2 class="font-bold text-base text-white">Registrar Cuenta / Pago</h2>
+          <div class="glass rounded-2xl p-5 sticky top-20">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
+              <div class="flex items-center gap-2">
+                <i data-lucide="plus-circle" class="w-5 h-5 text-cyan-400"></i>
+                <h2 id="form-title" class="font-bold text-base text-white">Registrar Cuenta / Pago</h2>
+              </div>
+              <button type="button" id="cancel-edit-btn" onclick="resetForm()" class="hidden text-xs text-rose-400 hover:underline">
+                Cancelar edición
+              </button>
             </div>
 
-            <form id="expense-form" class="space-y-4">
+            <form id="expense-form" class="space-y-3.5">
+              <input type="hidden" id="edit-id" value="" />
+
               <div>
                 <label class="block text-xs font-medium text-slate-400 mb-1">Concepto / Servicio</label>
-                <input type="text" id="exp-title" required placeholder="Ej: EPE Luz, Internet, Cuota Cole..."
+                <input type="text" id="exp-title" required placeholder="Ej: Tarjeta Visa, EPE Luz, Gigared..."
                   class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
               </div>
 
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-medium text-slate-400 mb-1">Monto ($ ARS)</label>
-                  <input type="number" id="exp-amount" required min="1" step="any" placeholder="45000"
+                  <input type="number" id="exp-amount" required min="0" step="any" placeholder="45000"
                     class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
                 </div>
                 <div>
@@ -360,12 +392,12 @@
                   <label class="block text-xs font-medium text-slate-400 mb-1">Categoría</label>
                   <select id="exp-category"
                     class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
-                    <option value="Servicios">⚡ Servicios (Luz/Gas/Net)</option>
-                    <option value="Hogar">🏠 Hogar / Mantenimiento</option>
-                    <option value="Supermercado">🛒 Supermercado</option>
+                    <option value="Tarjetas">💳 Tarjetas / Préstamos</option>
+                    <option value="Servicios">⚡ Servicios (Luz/Net/Salud)</option>
                     <option value="Colegio">🎒 Chicos / Colegio</option>
+                    <option value="Hogar">🏠 Hogar / Pileta</option>
+                    <option value="Supermercado">🛒 Supermercado</option>
                     <option value="Auto">🚗 Auto / Combustible</option>
-                    <option value="Tarjetas">💳 Tarjetas / Cuotas</option>
                     <option value="Otros">📦 Otros</option>
                   </select>
                 </div>
@@ -380,34 +412,50 @@
                 </div>
               </div>
 
-              <div>
-                <label class="block text-xs font-medium text-slate-400 mb-1">Estado</label>
-                <div class="grid grid-cols-2 gap-2">
-                  <label class="cursor-pointer">
-                    <input type="radio" name="exp-status" value="Pagado" checked class="peer sr-only" />
-                    <div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-900/60 text-xs font-semibold text-slate-400 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 peer-checked:text-emerald-300 transition">
-                      ✅ Pagado
-                    </div>
-                  </label>
-                  <label class="cursor-pointer">
-                    <input type="radio" name="exp-status" value="Pendiente" class="peer sr-only" />
-                    <div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-900/60 text-xs font-semibold text-slate-400 peer-checked:border-amber-500 peer-checked:bg-amber-500/15 peer-checked:text-amber-300 transition">
-                      ⏳ Pendiente
-                    </div>
-                  </label>
+              <!-- Cuotas y Estado -->
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Cuota (Opcional)</label>
+                  <input type="text" id="exp-installment" placeholder="Ej: 3/6 o Única"
+                    class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Estado</label>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <label class="cursor-pointer">
+                      <input type="radio" name="exp-status" value="Pagado" checked class="peer sr-only" />
+                      <div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-900/60 text-[11px] font-semibold text-slate-400 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 peer-checked:text-emerald-300 transition">
+                        ✅ Pagado
+                      </div>
+                    </label>
+                    <label class="cursor-pointer">
+                      <input type="radio" name="exp-status" value="Pendiente" class="peer sr-only" />
+                      <div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-900/60 text-[11px] font-semibold text-slate-400 peer-checked:border-amber-500 peer-checked:bg-amber-500/15 peer-checked:text-amber-300 transition">
+                        ⏳ Pendiente
+                      </div>
+                    </label>
+                  </div>
                 </div>
               </div>
 
               <div>
-                <label class="block text-xs font-medium text-slate-400 mb-1">Nota / N° Comprobante (Opcional)</label>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Nota / N° Comprobante</label>
                 <input type="text" id="exp-note" placeholder="Ej: Transferencia MP #99412"
                   class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
               </div>
 
-              <button type="submit" id="submit-btn" class="snake-btn w-full cursor-pointer mt-2">
+              <!-- Adjuntar comprobante (imagen) -->
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Captura / Comprobante (Opcional)</label>
+                <input type="file" id="exp-file" accept="image/*"
+                  class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-cyan-300 hover:file:bg-slate-700 cursor-pointer" />
+              </div>
+
+              <button type="submit" class="snake-btn w-full cursor-pointer mt-2">
                 <div class="snake-btn-inner py-2.5 px-4 flex items-center justify-center gap-2 font-semibold text-sm text-cyan-300">
                   <i data-lucide="save" class="w-4 h-4"></i>
-                  <span>Guardar Movimiento</span>
+                  <span id="submit-btn-text">Guardar Movimiento</span>
                 </div>
               </button>
             </form>
@@ -419,7 +467,7 @@
           <div class="glass rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-center justify-between">
             <div class="relative w-full sm:w-64">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
-              <input type="text" id="search-input" placeholder="Buscar cuenta o nota..."
+              <input type="text" id="search-input" placeholder="Buscar cuenta, tarjeta o nota..."
                 class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
             </div>
 
@@ -437,6 +485,11 @@
                 <option value="Pagado">Pagados</option>
                 <option value="Pendiente">Pendientes</option>
               </select>
+
+              <button onclick="resetToSeedData()" title="Restaurar historial base Oct/Nov 2026"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-[11px] text-slate-400 hover:text-white border border-slate-700/60 shrink-0 transition">
+                Restaurar Base
+              </button>
             </div>
           </div>
 
@@ -458,16 +511,12 @@
               </table>
             </div>
 
-            <div id="loading-state" class="hidden py-12 px-4 text-center">
-              <p class="text-xs font-mono text-cyan-400 animate-pulse">Sincronizando con Supabase...</p>
-            </div>
-
             <div id="empty-state" class="hidden py-12 px-4 text-center">
               <div class="w-12 h-12 rounded-2xl bg-slate-800/80 text-slate-500 flex items-center justify-center mx-auto mb-3">
                 <i data-lucide="inbox" class="w-6 h-6"></i>
               </div>
-              <p class="text-sm font-medium text-slate-300">No hay cuentas cargadas para este filtro</p>
-              <p class="text-xs text-slate-500 mt-1">Cargá el primer pago desde el panel izquierdo.</p>
+              <p class="text-sm font-medium text-slate-300">No hay cuentas cargadas para este mes</p>
+              <p class="text-xs text-slate-500 mt-1">Cambiá el selector de arriba a <b>Noviembre 2026</b> o cargá un pago nuevo.</p>
             </div>
           </div>
         </section>
@@ -479,21 +528,54 @@
   <script>
     lucide.createIcons();
 
-    // ==================== CONFIGURACIÓN SUPABASE ====================
-    // Podés pegar tus credenciales fijas acá abajo entre comillas, o cargarlas desde el botón de base de datos en la web:
-    const DEFAULT_SUPABASE_URL = ''; 
-    const DEFAULT_SUPABASE_ANON_KEY = '';
-
-    let supabaseClient = null;
-    let isCloudConnected = false;
-
     // ==================== USUARIOS ====================
     const USERS = {
       'fabri': { pass: '1234', displayName: 'Fabri', color: 'bg-cyan-400' },
       'cele':  { pass: '1234', displayName: 'Cele',  color: 'bg-pink-400' }
     };
 
-    let expenses = [];
+    // ==================== DATOS BASE DEL CHAT (OCTUBRE Y NOVIEMBRE 2026) ====================
+    const SEED_INCOMES = {
+      '2026-11': { fabri: 2391000, cele: 727500 },
+      '2026-12': { fabri: 2391000, cele: 727500 },
+      '2026-10': { fabri: 0, cele: 0 }
+    };
+
+    const SEED_EXPENSES = [
+      // Noviembre 2026 (Cierre 26/11)
+      { id: 101, title: 'Tarjeta Visa', amount: 320000, date: '2026-11-26', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Resumen Noviembre', receipt: '' },
+      { id: 102, title: 'Tarjeta Master', amount: 100000, date: '2026-11-26', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Resumen Noviembre', receipt: '' },
+      { id: 103, title: 'Tarjeta Mercado Pago', amount: 10000, date: '2026-11-26', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Resumen Noviembre', receipt: '' },
+      { id: 104, title: 'Mercado Crédito', amount: 181200, date: '2026-11-26', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cuota Noviembre', receipt: '' },
+      { id: 105, title: 'Jerárquicos Salud', amount: 588000, date: '2026-11-26', category: 'Servicios', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cobertura Noviembre', receipt: '' },
+      { id: 106, title: 'Gigared Internet', amount: 50000, date: '2026-11-26', category: 'Servicios', payer: 'Cele', status: 'Pagado', installment: '', note: 'Servicio Internet', receipt: '' },
+      { id: 107, title: 'Escuela / Colegio', amount: 160000, date: '2026-11-26', category: 'Colegio', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cuota escolar Noviembre', receipt: '' },
+      { id: 108, title: 'Préstamo BNA', amount: 254250, date: '2026-11-26', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cuota préstamo Banco Nación', receipt: '' },
+      { id: 109, title: 'Mercado Pago', amount: 421048, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Resumen / Consumos MP', receipt: '' },
+      { id: 110, title: 'Tarjeta Visa', amount: 343000, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Resumen Noviembre', receipt: '' },
+      { id: 111, title: 'Tarjeta Master', amount: 100000, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Resumen Noviembre', receipt: '' },
+      { id: 112, title: 'Visa Santa Fe', amount: 245203, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Resumen Banco Santa Fe', receipt: '' },
+      { id: 113, title: 'Tarjeta Cencosud', amount: 25000, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Resumen Noviembre', receipt: '' },
+      { id: 114, title: 'Jerárquicos Salud', amount: 490715, date: '2026-11-26', category: 'Servicios', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Cuota Noviembre', receipt: '' },
+      { id: 115, title: 'Crédito (Editar monto)', amount: 0, date: '2026-11-26', category: 'Tarjetas', payer: 'Fabri', status: 'Pendiente', installment: '', note: 'Pendiente completar valor del 26/11', receipt: '' },
+      { id: 116, title: 'EPE Luz (Editar monto)', amount: 0, date: '2026-11-26', category: 'Servicios', payer: 'Fabri', status: 'Pendiente', installment: '', note: 'Pendiente completar valor del 26/11', receipt: '' },
+
+      // Octubre 2026 (Cierre 18/10)
+      { id: 201, title: 'Tarjeta Master', amount: 115000, date: '2026-10-18', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
+      { id: 202, title: 'Visa Banco Santa Fe', amount: 264609, date: '2026-10-18', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
+      { id: 203, title: 'Visa BNA', amount: 255586, date: '2026-10-18', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
+      { id: 204, title: 'Tarjeta MP', amount: 150000, date: '2026-10-18', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
+      { id: 205, title: 'Mercado Crédito', amount: 42000, date: '2026-10-18', category: 'Tarjetas', payer: 'Fabri', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
+      { id: 206, title: 'Tarjeta Visa', amount: 318000, date: '2026-10-18', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
+      { id: 207, title: 'Tarjeta Master', amount: 133335, date: '2026-10-18', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
+      { id: 208, title: 'Tarjeta Naranja', amount: 10000, date: '2026-10-18', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
+      { id: 209, title: 'Tarjeta MP', amount: 9000, date: '2026-10-18', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' },
+      { id: 210, title: 'Mercado Crédito', amount: 181500, date: '2026-10-18', category: 'Tarjetas', payer: 'Cele', status: 'Pagado', installment: '', note: 'Cierre Octubre', receipt: '' }
+    ];
+
+    // Estado persistente
+    let expenses = JSON.parse(localStorage.getItem('fc_cuentas_v2')) || SEED_EXPENSES;
+    let incomes = JSON.parse(localStorage.getItem('fc_ingresos_v2')) || SEED_INCOMES;
 
     // DOM Elements
     const loginScreen = document.getElementById('login-screen');
@@ -503,70 +585,24 @@
     const expenseForm = document.getElementById('expense-form');
     const expensesList = document.getElementById('expenses-list');
     const emptyState = document.getElementById('empty-state');
-    const loadingState = document.getElementById('loading-state');
 
+    // Fecha por defecto: hoy, y filtro inicial en Noviembre 2026
     const today = new Date().toISOString().slice(0, 10);
     document.getElementById('exp-date').value = today;
-    document.getElementById('filter-month').value = today.slice(0, 7);
+    document.getElementById('filter-month').value = '2026-11';
 
-    // Inicializar conexión a Supabase
-    function initSupabase() {
-      const url = DEFAULT_SUPABASE_URL || localStorage.getItem('sb_cuentas_url') || '';
-      const key = DEFAULT_SUPABASE_ANON_KEY || localStorage.getItem('sb_cuentas_key') || '';
+    function saveAll() {
+      localStorage.setItem('fc_cuentas_v2', JSON.stringify(expenses));
+      localStorage.setItem('fc_ingresos_v2', JSON.stringify(incomes));
+      renderAll();
+    }
 
-      const badge = document.getElementById('db-status-badge');
-      const banner = document.getElementById('supabase-banner');
-
-      if (url && key && window.supabase) {
-        try {
-          supabaseClient = window.supabase.createClient(url, key);
-          isCloudConnected = true;
-          badge.textContent = 'Supabase Online';
-          badge.className = 'text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-          banner.classList.add('hidden');
-          subscribeRealtime();
-        } catch (err) {
-          console.error('Error iniciando Supabase:', err);
-          isCloudConnected = false;
-        }
-      } else {
-        isCloudConnected = false;
-        badge.textContent = 'Modo Local';
-        badge.className = 'text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
-        banner.classList.remove('hidden');
+    function resetToSeedData() {
+      if (confirm('¿Restaurar los datos base de Octubre y Noviembre 2026? Se reemplazarán los cambios actuales.')) {
+        expenses = [...SEED_EXPENSES];
+        incomes = { ...SEED_INCOMES };
+        saveAll();
       }
-    }
-
-    // Suscripción Realtime para ver cambios de Cele o Fabri en vivo
-    function subscribeRealtime() {
-      if (!supabaseClient) return;
-      supabaseClient
-        .channel('cuentas_hogar_changes')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'cuentas_hogar' }, () => {
-          loadExpenses();
-        })
-        .subscribe();
-    }
-
-    // Modal de Configuración
-    function openConfigModal() {
-      document.getElementById('cfg-url').value = DEFAULT_SUPABASE_URL || localStorage.getItem('sb_cuentas_url') || '';
-      document.getElementById('cfg-key').value = DEFAULT_SUPABASE_ANON_KEY || localStorage.getItem('sb_cuentas_key') || '';
-      document.getElementById('config-modal').classList.remove('hidden');
-    }
-
-    function closeConfigModal() {
-      document.getElementById('config-modal').classList.add('hidden');
-    }
-
-    function saveSupabaseConfig() {
-      const url = document.getElementById('cfg-url').value.trim();
-      const key = document.getElementById('cfg-key').value.trim();
-      localStorage.setItem('sb_cuentas_url', url);
-      localStorage.setItem('sb_cuentas_key', key);
-      closeConfigModal();
-      initSupabase();
-      loadExpenses();
     }
 
     // Auth
@@ -578,8 +614,7 @@
         document.getElementById('active-user-badge').textContent = USERS[sessionUser].displayName;
         document.getElementById('user-dot').className = `w-2 h-2 rounded-full ${USERS[sessionUser].color} animate-pulse`;
         document.getElementById('exp-payer').value = USERS[sessionUser].displayName;
-        initSupabase();
-        loadExpenses();
+        renderAll();
       } else {
         loginScreen.classList.remove('hidden');
         appScreen.classList.add('hidden');
@@ -605,97 +640,199 @@
       checkAuth();
     }
 
-    // Cargar datos (Supabase o LocalStorage fallback)
-    async function loadExpenses() {
-      if (isCloudConnected && supabaseClient) {
-        loadingState.classList.remove('hidden');
-        emptyState.classList.add('hidden');
-        const { data, error } = await supabaseClient
-          .from('cuentas_hogar')
-          .select('*')
-          .order('date', { ascending: false })
-          .order('id', { ascending: false });
-
-        loadingState.classList.add('hidden');
-        if (error) {
-          console.error('Error cargando de Supabase:', error);
-          alert('Error conectando con Supabase. Revisá la URL, la Key o que hayas ejecutado el SQL.');
-        } else {
-          expenses = data || [];
-          renderAll();
-        }
-      } else {
-        expenses = JSON.parse(localStorage.getItem('cuentas_hogar_local')) || [];
-        renderAll();
-      }
+    // Modales de Ingresos / Sueldos
+    function openIncomeModal() {
+      const period = document.getElementById('filter-month').value;
+      const targetKey = period === 'ALL' ? '2026-12' : period;
+      document.getElementById('income-period-label').textContent = targetKey;
+      const current = incomes[targetKey] || { fabri: 0, cele: 0 };
+      document.getElementById('inc-fabri').value = current.fabri || '';
+      document.getElementById('inc-cele').value = current.cele || '';
+      document.getElementById('income-modal').classList.remove('hidden');
     }
 
-    // Guardar nuevo gasto
+    function closeIncomeModal() {
+      document.getElementById('income-modal').classList.add('hidden');
+    }
+
+    function saveIncomeData() {
+      const period = document.getElementById('filter-month').value;
+      const targetKey = period === 'ALL' ? '2026-12' : period;
+      incomes[targetKey] = {
+        fabri: parseFloat(document.getElementById('inc-fabri').value) || 0,
+        cele: parseFloat(document.getElementById('inc-cele').value) || 0
+      };
+      closeIncomeModal();
+      saveAll();
+    }
+
+    // Convertir imagen subida a Base64 comprimido
+    function readImageAsBase64(file) {
+      return new Promise((resolve) => {
+        if (!file) return resolve('');
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 800;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.72));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Guardar o Actualizar Movimiento
     expenseForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const newItem = {
-        title: document.getElementById('exp-title').value.trim(),
-        amount: parseFloat(document.getElementById('exp-amount').value),
-        date: document.getElementById('exp-date').value,
-        category: document.getElementById('exp-category').value,
-        payer: document.getElementById('exp-payer').value,
-        status: document.querySelector('input[name="exp-status"]:checked').value,
-        note: document.getElementById('exp-note').value.trim()
-      };
+      const editId = document.getElementById('edit-id').value;
+      const title = document.getElementById('exp-title').value.trim();
+      const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
+      const date = document.getElementById('exp-date').value;
+      const category = document.getElementById('exp-category').value;
+      const payer = document.getElementById('exp-payer').value;
+      const installment = document.getElementById('exp-installment').value.trim();
+      const status = document.querySelector('input[name="exp-status"]:checked').value;
+      const note = document.getElementById('exp-note').value.trim();
+      const fileInput = document.getElementById('exp-file');
+      const newReceipt = fileInput.files[0] ? await readImageAsBase64(fileInput.files[0]) : null;
 
-      if (isCloudConnected && supabaseClient) {
-        const { error } = await supabaseClient.from('cuentas_hogar').insert([newItem]);
-        if (error) {
-          alert('No se pudo guardar en Supabase: ' + error.message);
-          return;
-        }
-        await loadExpenses();
+      if (editId) {
+        expenses = expenses.map(item => {
+          if (item.id === Number(editId)) {
+            return {
+              ...item,
+              title,
+              amount,
+              date,
+              category,
+              payer,
+              installment,
+              status,
+              note,
+              receipt: newReceipt !== null ? newReceipt : item.receipt
+            };
+          }
+          return item;
+        });
       } else {
-        newItem.id = Date.now();
-        expenses.unshift(newItem);
-        localStorage.setItem('cuentas_hogar_local', JSON.stringify(expenses));
-        renderAll();
+        expenses.unshift({
+          id: Date.now(),
+          title,
+          amount,
+          date,
+          category,
+          payer,
+          installment,
+          status,
+          note,
+          receipt: newReceipt || ''
+        });
       }
 
-      document.getElementById('exp-title').value = '';
-      document.getElementById('exp-amount').value = '';
-      document.getElementById('exp-note').value = '';
+      document.getElementById('filter-month').value = date.slice(0, 7);
+      resetForm();
+      saveAll();
     });
 
-    // Cambiar estado Pagado / Pendiente
-    async function toggleStatus(id, currentStatus) {
-      const nextStatus = currentStatus === 'Pagado' ? 'Pendiente' : 'Pagado';
-      if (isCloudConnected && supabaseClient) {
-        const { error } = await supabaseClient
-          .from('cuentas_hogar')
-          .update({ status: nextStatus })
-          .eq('id', id);
-        if (!error) await loadExpenses();
-      } else {
-        expenses = expenses.map(item => item.id === id ? { ...item, status: nextStatus } : item);
-        localStorage.setItem('cuentas_hogar_local', JSON.stringify(expenses));
-        renderAll();
+    // Cargar fila en formulario para editar
+    function editExpense(id) {
+      const item = expenses.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('edit-id').value = item.id;
+      document.getElementById('exp-title').value = item.title;
+      document.getElementById('exp-amount').value = item.amount;
+      document.getElementById('exp-date').value = item.date;
+      document.getElementById('exp-category').value = item.category;
+      document.getElementById('exp-payer').value = item.payer;
+      document.getElementById('exp-installment').value = item.installment || '';
+      document.getElementById('exp-note').value = item.note || '';
+      document.querySelector(`input[name="exp-status"][value="${item.status}"]`).checked = true;
+
+      document.getElementById('form-title').textContent = 'Editando Cuenta';
+      document.getElementById('submit-btn-text').textContent = 'Actualizar Cuenta';
+      document.getElementById('cancel-edit-btn').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetForm() {
+      document.getElementById('edit-id').value = '';
+      document.getElementById('exp-title').value = '';
+      document.getElementById('exp-amount').value = '';
+      document.getElementById('exp-installment').value = '';
+      document.getElementById('exp-note').value = '';
+      document.getElementById('exp-file').value = '';
+      document.getElementById('form-title').textContent = 'Registrar Cuenta / Pago';
+      document.getElementById('submit-btn-text').textContent = 'Guardar Movimiento';
+      document.getElementById('cancel-edit-btn').classList.add('hidden');
+    }
+
+    // Duplicar cuenta / cuota para el mes siguiente
+    function cloneNextMonth(id) {
+      const item = expenses.find(i => i.id === id);
+      if (!item) return;
+
+      const d = new Date(item.date + 'T12:00:00');
+      d.setMonth(d.getMonth() + 1);
+      const nextDate = d.toISOString().slice(0, 10);
+
+      let nextInst = item.installment || '';
+      const match = nextInst.match(/^(\d+)\s*\/\s*(\d+)$/);
+      if (match) {
+        const curr = parseInt(match[1], 10);
+        const tot = parseInt(match[2], 10);
+        if (curr < tot) nextInst = `${curr + 1}/${tot}`;
+      }
+
+      const cloned = {
+        ...item,
+        id: Date.now(),
+        date: nextDate,
+        installment: nextInst,
+        status: 'Pendiente',
+        receipt: ''
+      };
+
+      expenses.unshift(cloned);
+      alert(`Se generó "${cloned.title}" en ${nextDate.slice(0, 7)} como Pendiente.`);
+      saveAll();
+    }
+
+    function toggleStatus(id) {
+      expenses = expenses.map(item =>
+        item.id === id ? { ...item, status: item.status === 'Pagado' ? 'Pendiente' : 'Pagado' } : item
+      );
+      saveAll();
+    }
+
+    function deleteExpense(id) {
+      if (confirm('¿Eliminar este registro?')) {
+        expenses = expenses.filter(item => item.id !== id);
+        saveAll();
       }
     }
 
-    // Eliminar movimiento
-    async function deleteExpense(id) {
-      if (!confirm('¿Eliminar este registro?')) return;
-      if (isCloudConnected && supabaseClient) {
-        const { error } = await supabaseClient
-          .from('cuentas_hogar')
-          .delete()
-          .eq('id', id);
-        if (!error) await loadExpenses();
-      } else {
-        expenses = expenses.filter(item => item.id !== id);
-        localStorage.setItem('cuentas_hogar_local', JSON.stringify(expenses));
-        renderAll();
-      }
+    function viewReceipt(id) {
+      const item = expenses.find(i => i.id === id);
+      if (!item || !item.receipt) return;
+      document.getElementById('receipt-modal-title').textContent = `Comprobante: ${item.title}`;
+      document.getElementById('receipt-modal-body').innerHTML = `<img src="${item.receipt}" class="max-w-full rounded-lg shadow-lg" />`;
+      document.getElementById('receipt-modal').classList.remove('hidden');
+    }
+
+    function closeReceiptModal() {
+      document.getElementById('receipt-modal').classList.add('hidden');
     }
 
     function formatMoney(num) {
-      return '$ ' + Number(num).toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      return '$ ' + Number(num).toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
 
     function renderAll() {
@@ -704,9 +841,14 @@
       const filterPayer = document.getElementById('filter-payer').value;
       const filterStatus = document.getElementById('filter-status').value;
 
-      const monthItems = selectedMonth
+      const monthItems = selectedMonth !== 'ALL'
         ? expenses.filter(i => i.date.startsWith(selectedMonth))
         : expenses;
+
+      const periodInc = selectedMonth !== 'ALL'
+        ? (incomes[selectedMonth] || { fabri: 0, cele: 0 })
+        : { fabri: 0, cele: 0 };
+      const totalIncome = (periodInc.fabri || 0) + (periodInc.cele || 0);
 
       let total = 0, paid = 0, pending = 0, fabriTotal = 0, celeTotal = 0;
 
@@ -715,23 +857,36 @@
         total += amt;
         if (item.status === 'Pagado') {
           paid += amt;
-          if (item.payer === 'Fabri') fabriTotal += amt;
-          if (item.payer === 'Cele') celeTotal += amt;
         } else {
           pending += amt;
         }
+        if (item.payer === 'Fabri') fabriTotal += amt;
+        if (item.payer === 'Cele') celeTotal += amt;
       });
 
+      const freeBalance = totalIncome - total;
+
+      document.getElementById('kpi-income').textContent = formatMoney(totalIncome);
+      document.getElementById('kpi-inc-detail').textContent = totalIncome > 0
+        ? `F: ${formatMoney(periodInc.fabri)} | C: ${formatMoney(periodInc.cele)}`
+        : 'Clic para cargar sueldos';
+
       document.getElementById('kpi-total').textContent = formatMoney(total);
-      document.getElementById('kpi-count').textContent = `${monthItems.length} movimientos en el período`;
-      document.getElementById('kpi-paid').textContent = formatMoney(paid);
+      document.getElementById('kpi-count').textContent = `${monthItems.length} cuentas en el período`;
+
+      const balEl = document.getElementById('kpi-balance');
+      balEl.textContent = formatMoney(freeBalance);
+      balEl.className = `text-xl font-extrabold font-mono ${freeBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
       document.getElementById('kpi-pending').textContent = formatMoney(pending);
+      document.getElementById('kpi-paid-sub').textContent = `Pagado: ${formatMoney(paid)}`;
+
       document.getElementById('kpi-fabri').textContent = formatMoney(fabriTotal);
       document.getElementById('kpi-cele').textContent = formatMoney(celeTotal);
 
-      const sumPaidPayers = fabriTotal + celeTotal;
-      if (sumPaidPayers > 0) {
-        const fabriPct = Math.round((fabriTotal / sumPaidPayers) * 100);
+      const sumBoth = fabriTotal + celeTotal;
+      if (sumBoth > 0) {
+        const fabriPct = Math.round((fabriTotal / sumBoth) * 100);
         document.getElementById('bar-fabri').style.width = `${fabriPct}%`;
         document.getElementById('bar-cele').style.width = `${100 - fabriPct}%`;
       } else {
@@ -768,7 +923,11 @@
           tr.className = 'hover:bg-slate-800/40 transition group';
           tr.innerHTML = `
             <td class="py-3.5 px-4">
-              <div class="font-semibold text-slate-100">${item.title}</div>
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-slate-100">${item.title}</span>
+                ${item.installment ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Cuota ${item.installment}</span>` : ''}
+                ${item.receipt ? `<button onclick="viewReceipt(${item.id})" title="Ver comprobante" class="text-cyan-400 hover:text-cyan-300"><i data-lucide="image" class="w-4 h-4"></i></button>` : ''}
+              </div>
               <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 mt-0.5">
                 <span>${item.date.split('-').reverse().join('/')}</span>
                 <span>•</span>
@@ -782,7 +941,7 @@
               </span>
             </td>
             <td class="py-3.5 px-3">
-              <button onclick="toggleStatus(${item.id}, '${item.status}')" title="Clic para cambiar estado"
+              <button onclick="toggleStatus(${item.id})" title="Clic para cambiar estado"
                 class="text-xs font-semibold px-2.5 py-1 rounded-full border cursor-pointer transition hover:brightness-125 ${statusBadge}">
                 ${isPaid ? '✅ Pagado' : '⏳ Pendiente'}
               </button>
@@ -791,10 +950,20 @@
               ${formatMoney(item.amount)}
             </td>
             <td class="py-3.5 px-4 text-center">
-              <button onclick="deleteExpense(${item.id})" title="Eliminar"
-                class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
+              <div class="flex items-center justify-center gap-1">
+                <button onclick="editExpense(${item.id})" title="Editar monto o datos"
+                  class="p-1.5 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button onclick="cloneNextMonth(${item.id})" title="Clonar al mes siguiente"
+                  class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-300 hover:bg-indigo-500/10 transition">
+                  <i data-lucide="copy-plus" class="w-4 h-4"></i>
+                </button>
+                <button onclick="deleteExpense(${item.id})" title="Eliminar"
+                  class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
             </td>
           `;
           expensesList.appendChild(tr);
@@ -803,14 +972,34 @@
       }
     }
 
+    // Exportar e Importar Backup JSON
     function exportData() {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(expenses, null, 2));
+      const payload = { expenses, incomes };
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
       const downloadAnchor = document.createElement('a');
       downloadAnchor.setAttribute("href", dataStr);
       downloadAnchor.setAttribute("download", `fabri_cele_cuentas_${new Date().toISOString().slice(0,10)}.json`);
       document.body.appendChild(downloadAnchor);
       downloadAnchor.click();
       downloadAnchor.remove();
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.expenses) expenses = parsed.expenses;
+          if (parsed.incomes) incomes = parsed.incomes;
+          saveAll();
+          alert('¡Respaldo importado con éxito!');
+        } catch (err) {
+          alert('El archivo seleccionado no es un respaldo válido.');
+        }
+      };
+      reader.readAsText(file);
     }
 
     ['filter-month', 'search-input', 'filter-payer', 'filter-status'].forEach(id => {
